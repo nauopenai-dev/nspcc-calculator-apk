@@ -652,11 +652,32 @@ function enableDismiss(backdrop, closeSelectors){
 
   function openApprove(){ calc(); document.getElementById('summaryText').textContent=buildSummary(); showModal(document.getElementById('approveModal')); document.getElementById('copyOk').style.display='none'; }
   document.getElementById('copyBtn').onclick=async ()=>{ const text=document.getElementById('summaryText').textContent; const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); let ok=false; try{ok=document.execCommand('copy');}catch(e){ok=false;} document.body.removeChild(ta); if(!ok && navigator.clipboard){ try{await navigator.clipboard.writeText(text); ok=true;}catch(e){} } if(ok){document.getElementById('copyOk').style.display=''; setTimeout(()=>document.getElementById('copyOk').style.display='none',1200);} };
+function openTelegram(summary){
+  const username = (typeof TELEGRAM_USERNAME === 'string' && TELEGRAM_USERNAME) ? TELEGRAM_USERNAME : 'Naunemo';
+  const text = encodeURIComponent(summary);
 
-  function openTelegram(summary){ if(isMobile()) location.href=`tg://resolve?domain=${encodeURIComponent('Naunemo')}`; else { navigator.clipboard?.writeText(summary).catch(()=>{}); window.open(`https://web.telegram.org/k/#@Naunemo`,'_blank'); setTimeout(()=>{window.open(`https://web.telegram.org/?legacy=1#/im?p=@Naunemo`,'_blank');},700);} }
-  function openWhatsApp(summary){ const encoded=encodeURIComponent(summary); if(isMobile()) location.href=`https://wa.me/${'79930221111'}`; else window.open(`https://web.whatsapp.com/send?phone=${'79930221111'}&text=${encoded}`,'_blank'); }
-  document.getElementById('openTG').onclick=()=>openTelegram(document.getElementById('summaryText').textContent);
-  document.getElementById('openWA').onclick=()=>openWhatsApp(document.getElementById('summaryText').textContent);
+  // deep-link в приложение Telegram с уже подставленным текстом
+  const appUrl = `tg://resolve?domain=${encodeURIComponent(username)}&text=${text}`;
+
+  // веб-вариант Telegram c текстом
+  const webUrl = `https://t.me/${encodeURIComponent(username)}?text=${text}`;
+
+  if (isMobile()) {
+    window.location.href = appUrl;
+  } else {
+    navigator.clipboard?.writeText(summary).catch(()=>{});
+    window.open(webUrl, '_blank');
+  }
+}
+
+function openWhatsApp(summary){
+  const phone = ('' + WHATSAPP_PHONE).replace(/\D/g, ''); // оставить только цифры
+  const text = encodeURIComponent(summary);
+  const url  = `https://wa.me/${phone}?text=${text}`;
+
+  // Работает и на телефоне (приложение), и на ПК (web.whatsapp.com)
+  window.location.href = url;
+}
 
   document.getElementById('stickyCalc').onclick=()=>calc(); document.getElementById('stickyApprove').onclick=()=>{if(validateBeforeSend()) openApprove();};
   document.getElementById('calcBtn').onclick=()=>calc(); document.getElementById('approveBtn').onclick=()=>{if(validateBeforeSend()) openApprove();};
@@ -701,3 +722,4 @@ function enableDismiss(backdrop, closeSelectors){
 </script>
 </body>
 </html>
+
