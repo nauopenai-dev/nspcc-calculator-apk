@@ -2,11 +2,11 @@ plugins { id 'com.android.application' }
 
 android {
   namespace 'com.nspcc.calculator'
-  compileSdk 35
+  compileSdk 34
   defaultConfig {
     applicationId "com.nspcc.calculator"
     minSdk 24
-    targetSdk 35
+    targetSdk 34
     versionCode 1
     versionName "1.0"
     vectorDrawables { useSupportLibrary true }
