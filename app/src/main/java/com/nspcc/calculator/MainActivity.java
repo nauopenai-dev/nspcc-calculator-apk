@@ -3,57 +3,45 @@ package com.nspcc.calculator;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.webkit.WebResourceRequest;
-import android.widget.Toast;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
-// в onCreate(...) ПОСЛЕ настроек webView:
-webView.setWebViewClient(new WebViewClient() {
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+
+    private WebView webView;
+
     @Override
-    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        Uri uri = request.getUrl();
-        String scheme = uri.getScheme() != null ? uri.getScheme() : "";
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
 
-        // 1) whatsapp://  tg://   (родные схемы приложений)
-        if (scheme.equalsIgnoreCase("whatsapp") || scheme.equalsIgnoreCase("tg")) {
-            return launchExternal(uri);
-        }
+        webView = new WebView(this);
+        setContentView(webView);
 
-        // 2) wa.me / api.whatsapp.com / t.me — открыть во внешнем приложении/браузере
-        String host = uri.getHost() != null ? uri.getHost() : "";
-        if (host.equalsIgnoreCase("wa.me")
-                || host.equalsIgnoreCase("api.whatsapp.com")
-                || host.equalsIgnoreCase("t.me")) {
-            return launchExternal(uri);
-        }
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
 
-        // 3) http/https — по умолчанию оставляем в WebView
-        return false;
-    }
-});
+        // Перехватываем внешние схемы/хосты (Telegram/WhatsApp)
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUri(request.getUrl());
+            }
 
-private boolean launchExternal(Uri uri) {
-    try {
-        Intent i = new Intent(Intent.ACTION_VIEW, uri);
-        startActivity(i);
-        return true; // мы обработали ссылку
-    } catch (ActivityNotFoundException e) {
-        // Фоллбэк на Play Маркет
-        String pkg = null;
-        String s = uri.toString();
-        if (s.startsWith("whatsapp://") || s.contains("wa.me") || s.contains("api.whatsapp.com")) {
-            pkg = "com.whatsapp";
-        } else if (s.startsWith("tg://") || s.contains("t.me")) {
-            pkg = "org.telegram.messenger";
-        }
-        if (pkg != null) {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("market://details?id=" + pkg)));
-                return true;
-            } catch (Exception ignored) { }
-        }
-        Toast.makeText(this, "Нет подходящего приложения для открытия ссылки", Toast.LENGTH_SHORT).show();
-        return true;
-    }
-}
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleUri(Uri.parse(url));
+            }
 
+            private boolean handleUri(Uri uri) {
+                String scheme = uri.getScheme() != null ? uri.getScheme() : "";
+                String host   = uri.getHost()   != null ? uri.getHost()   : "";
+
+                // tg://…, whatsapp://…
+                if (scheme.equalsIgnoreCase("tg")
+                        || scheme.equalsIgnoreCa
