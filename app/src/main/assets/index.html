@@ -72,15 +72,12 @@ textarea{min-height:90px;resize:vertical}
 .hidden{display:none !important}
 
 /* ==== брендинг: логотип и типографика ==== */
-.brand-identity{display:flex;align-items:center;gap:14px;margin-bottom:6px;line-height:1.05;font-family:"Cormorant Garamond","Inter",serif;font-weight:700;font-size:20px;letter-spacing:.4px;color:#F4F0E5;white-space:normal;flex:1 1 auto;min-width:0}
-.brand-identity .brand-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.brand-identity .brand-text .brand-full{display:block}
-.brand-logo{display:block;width:clamp(110px,24vw,190px);max-width:100%;height:auto;flex-shrink:0;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.brand-identity{display:flex;flex-direction:column;gap:4px;margin-bottom:6px;line-height:1.1;font-family:"Cormorant Garamond","Inter",serif;font-weight:700;font-size:20px;letter-spacing:.4px;color:#F4F0E5;white-space:normal;flex:1 1 auto;min-width:0}
+.brand{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.brand .wordmark{font-weight:700;letter-spacing:.06em;font-size:clamp(18px,5vw,28px);line-height:1.1;white-space:nowrap}
 .brand-subtitle{color:var(--muted);font-family:"Inter",system-ui,sans-serif;font-weight:400;font-size:13px}
 @media (max-width:720px){
-  .brand-identity{flex-direction:column;align-items:center;text-align:center;gap:12px}
-  .brand-identity .brand-text{align-items:center}
-  .brand-logo{width:clamp(140px,42vw,230px)}
+  .brand-identity{align-items:center;text-align:center}
 }
 </style>
 </head>
@@ -91,15 +88,13 @@ textarea{min-height:90px;resize:vertical}
 <div class="container">
   <div class="inline" style="display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:6px">
     <div class="brand-identity">
-      <img src="https://yuntian-deng-chatgpt.hf.space/file=40df31aff1af8124e6a9e13ce4b3705be3f6adc7715c5fe9092cf63ac9e30afe.png" alt="Nautilus Siberia Playing Cards Company" class="brand-logo">
-      <div class="brand-text">
-        <span class="brand-full"><span style="color:var(--gold)">Nautilus Siberia</span> Playing Cards Company</span>
-        <div class="brand-subtitle">расчёт тиража карт</div>
-      </div>
+      <a class="brand" href="/" aria-label="NSPCC home">
+        <span class="wordmark">NSPCC</span>
+      </a>
+      <div class="brand-subtitle">расчёт тиража карт</div>
     </div>
     <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <span class="badge" id="adminOpen" data-link>Админ</span>
-      <span class="badge">Приоритет: каталог фабрики</span>
       <label class="small">USD→RUB</label>
       <input id="fx" type="text" inputmode="decimal" placeholder="напр. 81,55" style="width:120px">
       <button id="fxRefresh" class="btn secondary" data-link>Обновить</button>
@@ -131,7 +126,6 @@ textarea{min-height:90px;resize:vertical}
       <div class="small" style="grid-column:1/-1">Для нестандарта добавится разовый штамп <b>$250</b> (делится на тираж).</div>
     </div>
     <div class="nav">
-      <button class="btn ghost" id="loadShare" data-link>Загрузить из ссылки</button>
       <div class="right"><button class="btn secondary" id="to2" data-link>Дальше</button></div>
     </div>
   </section>
@@ -153,9 +147,8 @@ textarea{min-height:90px;resize:vertical}
       </div>
     </div>
     <div id="plasticZone" class="row two hidden" style="margin-top:10px">
-      <div><label>Толщина (необязательно)</label>
+      <div><label>Толщина, мм</label>
         <div class="chips" id="plasticChips">
-          <div class="chip" data-val="">Не указано</div>
           <div class="chip" data-val="0.28">0.28</div>
           <div class="chip" data-val="0.30">0.30 <span class="hint">(+3%)</span></div>
           <div class="chip" data-val="0.32">0.32 <span class="hint">(+6%)</span></div>
@@ -166,7 +159,7 @@ textarea{min-height:90px;resize:vertical}
     <div class="chips" id="coatingChips">
       <div class="chip" data-val="matte">Матовое</div>
       <div class="chip" data-val="gloss">Глянцевое</div>
-      <div class="chip" data-val="linen">Linen Finish</div>
+      <div class="chip" data-val="linen">Текстурное</div>
     </div>
     <div class="nav">
       <button class="btn secondary" id="back1" data-link>Назад</button>
@@ -272,7 +265,6 @@ textarea{min-height:90px;resize:vertical}
     <h2>5) Контакты</h2>
     <div class="row two">
       <div><label>E-mail *</label><input id="email" type="email" inputmode="email" placeholder=""></div>
-      <div><label>Тема *</label><input id="subject" type="text" placeholder=""></div>
       <div><label>Телефон *</label><input id="phone" type="text" inputmode="tel" placeholder=""></div>
       <div><label>Город доставки *</label><input id="city" type="text" placeholder=""></div>
     </div>
@@ -694,29 +686,83 @@ function enableDismiss(backdrop, closeSelectors){
   function stepTo(n){ document.querySelectorAll('[data-page]').forEach(s=>s.classList.toggle('hidden', +s.dataset.page!==n)); document.querySelectorAll('.step').forEach((st,i)=>st.classList.toggle('active',i<n)); }
   let current=1; stepTo(1);
 
-  const state={format:'',sizeW:'',sizeH:'',material:'',density:'',plasticThick:'',coating:'',box:'',cards:'',cardsOther:'',edge:'',instruction:'',yellow:false,foilBox:false,embossCards:false,printing:'',designs:'',perDesignQty:'',needDesign:'no',designBudget:'',email:'',subject:'',phone:'',city:'',comment:'',consent:false,fx:'81,55'};
+  const state={format:'',sizeW:'',sizeH:'',material:'',density:'',plasticThick:'',coating:'',box:'',cards:'',cardsOther:'',edge:'',instruction:'',yellow:false,foilBox:false,embossCards:false,printing:'',designs:'',perDesignQty:'',needDesign:'no',designBudget:'',email:'',phone:'',city:'',comment:'',consent:false,fx:'81,55'};
   const save=()=>localStorage.setItem('calc_draft_master', JSON.stringify(state));
   (function load(){try{Object.assign(state, JSON.parse(localStorage.getItem('calc_draft_master')||'{}'));}catch(e){}})();
 
   const chipSelect=(wrap,val)=>Array.from(wrap.querySelectorAll('.chip')).forEach(c=>c.dataset.selected=(c.dataset.val===val?'1':'0'));
   const chipGet=wrap=>{const on=Array.from(wrap.querySelectorAll('.chip')).find(c=>c.dataset.selected==='1');return on?on.dataset.val:''};
 
+  const PLASTIC_ALLOWED_THICKNESSES=['0.28','0.30','0.32'];
+  const PLASTIC_ALLOWED_COATINGS=['matte','gloss','linen'];
+  const PLASTIC_DEFAULT_THICKNESS='0.30';
+  const PLASTIC_DEFAULT_COATING='matte';
+
+  function normalizeStateForMaterial(material){
+    let changed=false;
+    if(material==='plastic'){
+      if(!PLASTIC_ALLOWED_THICKNESSES.includes(state.plasticThick)){
+        state.plasticThick=PLASTIC_DEFAULT_THICKNESS;
+        changed=true;
+      }
+      if(!PLASTIC_ALLOWED_COATINGS.includes(state.coating)){
+        state.coating=PLASTIC_DEFAULT_COATING;
+        changed=true;
+      }
+    }
+    return changed;
+  }
+
+  function syncCoatingOptions(material){
+    const wrap=document.getElementById('coatingChips');
+    const isPlastic=(material==='plastic');
+    wrap.querySelectorAll('.chip').forEach(ch=>{
+      const allowed=!isPlastic || PLASTIC_ALLOWED_COATINGS.includes(ch.dataset.val);
+      ch.classList.toggle('hidden', !allowed);
+      if(!allowed){ ch.dataset.selected='0'; }
+    });
+  }
+
+  function updateMaterialUI(){
+    const material=state.material;
+    const isPlastic=(material==='plastic');
+    document.getElementById('paperZone').classList.toggle('hidden', isPlastic);
+    document.getElementById('plasticZone').classList.toggle('hidden', !isPlastic);
+    const changed=normalizeStateForMaterial(material);
+    syncCoatingOptions(material);
+    if(isPlastic){
+      const plasticWrap=document.getElementById('plasticChips');
+      const thicknessChip=plasticWrap.querySelector(`.chip[data-val="${state.plasticThick}"]`);
+      if(thicknessChip && thicknessChip.dataset.selected!=='1'){ thicknessChip.click(); }
+      const coatingChip=document.querySelector(`#coatingChips .chip[data-val="${state.coating}"]`);
+      if(coatingChip && coatingChip.dataset.selected!=='1'){ coatingChip.click(); }
+    } else {
+      document.getElementById('plasticChips').querySelectorAll('.chip').forEach(ch=>{ if(ch.dataset.selected==='1'){ state.plasticThick=ch.dataset.val; }});
+    }
+    if(changed){ save(); }
+  }
+
   function applyPreset(fmt){
     ['materialChips','densityChips','coatingChips','boxChips','cardsChips','edgeChips','instrChips','printChips','designNeedChips','plasticChips'].forEach(id=>document.querySelectorAll('#'+id+' .chip').forEach(c=>c.dataset.selected='0'));
     document.getElementById('cardsOther').classList.add('hidden');
-    chipSelect(document.getElementById('materialChips'),'paper'); chipSelect(document.getElementById('densityChips'),'300-350'); document.getElementById('paperZone').classList.remove('hidden'); document.getElementById('plasticZone').classList.add('hidden');
+    chipSelect(document.getElementById('materialChips'),'paper'); state.material='paper';
+    chipSelect(document.getElementById('densityChips'),'300-350'); state.density='300-350';
+    document.getElementById('paperZone').classList.remove('hidden');
+    document.getElementById('plasticZone').classList.add('hidden');
     chipSelect(document.getElementById('coatingChips'),'matte'); chipSelect(document.getElementById('printChips'),'cmyk4'); chipSelect(document.getElementById('instrChips'),'none'); chipSelect(document.getElementById('edgeChips'),'none');
+    state.coating='matte'; state.printing='cmyk4'; state.instruction='none'; state.edge='none';
     if(fmt==='tarot'){chipSelect(document.getElementById('boxChips'),'lidbase'); chipSelect(document.getElementById('cardsChips'),'78');}
     else if(fmt==='poker'){chipSelect(document.getElementById('boxChips'),'standard'); chipSelect(document.getElementById('cardsChips'),'54');}
     else if(fmt==='bridge'){chipSelect(document.getElementById('boxChips'),'standard'); chipSelect(document.getElementById('cardsChips'),'54');}
     else if(fmt==='mak'){chipSelect(document.getElementById('boxChips'),'lidbase'); chipSelect(document.getElementById('cardsChips'),'36');}
     else if(fmt==='mini'){chipSelect(document.getElementById('boxChips'),'standard'); chipSelect(document.getElementById('cardsChips'),'50');}
+    syncCoatingOptions(state.material);
   }
 
   document.querySelectorAll('#deckType .chip').forEach(ch=>ch.onclick=()=>{document.querySelectorAll('#deckType .chip').forEach(c=>c.dataset.selected='0'); ch.dataset.selected='1'; const val=ch.dataset.val; state.format=val; if(val==='custom'){document.getElementById('customSizeArea').classList.remove('hidden');}else{document.getElementById('customSizeArea').classList.add('hidden'); document.getElementById('sizeW').value=ch.dataset.w||''; document.getElementById('sizeH').value=ch.dataset.h||''; applyPreset(val);} save();});
   document.getElementById('to2').onclick=()=>stepTo(2);
 
-  document.querySelectorAll('#materialChips .chip').forEach(ch=>ch.onclick=()=>{chipSelect(document.getElementById('materialChips'),ch.dataset.val); state.material=ch.dataset.val; save(); if(state.material==='paper'){document.getElementById('paperZone').classList.remove('hidden');document.getElementById('plasticZone').classList.add('hidden');}else{document.getElementById('paperZone').classList.add('hidden');document.getElementById('plasticZone').classList.remove('hidden');} calc();});
+  document.querySelectorAll('#materialChips .chip').forEach(ch=>ch.onclick=()=>{chipSelect(document.getElementById('materialChips'),ch.dataset.val); state.material=ch.dataset.val; save(); updateMaterialUI(); calc();});
   document.querySelectorAll('#densityChips .chip').forEach(ch=>ch.onclick=()=>{chipSelect(document.getElementById('densityChips'), ch.dataset.val); state.density=ch.dataset.val; save(); calc();});
   document.querySelectorAll('#plasticChips .chip').forEach(ch=>ch.onclick=()=>{chipSelect(document.getElementById('plasticChips'), ch.dataset.val); state.plasticThick=ch.dataset.val; save(); calc();});
   document.querySelectorAll('#coatingChips .chip').forEach(ch=>ch.onclick=()=>{chipSelect(document.getElementById('coatingChips'), ch.dataset.val); state.coating=ch.dataset.val; save(); calc();});
@@ -739,7 +785,7 @@ function enableDismiss(backdrop, closeSelectors){
   document.getElementById('designBudget').oninput=()=>{state.designBudget=document.getElementById('designBudget').value; save(); calc();}
   document.getElementById('back3').onclick=()=>stepTo(3); document.getElementById('to5').onclick=()=>{calc(); stepTo(5)};
 
-  ['email','subject','phone','city','comment','consent'].forEach(id=>{const el=document.getElementById(id); el.addEventListener(id==='consent'?'change':'input',()=>{ state[id]=(id==='consent')?el.checked:el.value; save();});});
+  ['email','phone','city','comment','consent'].forEach(id=>{const el=document.getElementById(id); el.addEventListener(id==='consent'?'change':'input',()=>{ state[id]=(id==='consent')?el.checked:el.value; save();});});
   document.getElementById('back4').onclick=()=>stepTo(4); document.getElementById('to6').onclick=()=>{calc(); stepTo(6)};
   document.getElementById('back5').onclick=()=>stepTo(5);
 
@@ -999,8 +1045,21 @@ function enableDismiss(backdrop, closeSelectors){
   function calc(){
     const fChip=document.querySelector('#deckType .chip[data-selected="1"]'); const format=fChip?fChip.dataset.val:''; const isCustom=(format==='custom');
     const sizeStd=!isCustom?(fChip?(fChip.dataset.w?`${fChip.dataset.w}x${fChip.dataset.h}`:''):''):`${+document.getElementById('sizeW').value||''}x${+document.getElementById('sizeH').value||''}`;
-    const material=chipGet(document.getElementById('materialChips')); const density=(material==='paper')?chipGet(document.getElementById('densityChips')):''; const plasticThick=(material==='plastic')?chipGet(document.getElementById('plasticChips')):'';
-    const coating=chipGet(document.getElementById('coatingChips')); const box=chipGet(document.getElementById('boxChips'));
+    const material=chipGet(document.getElementById('materialChips'));
+    const density=(material==='paper')?chipGet(document.getElementById('densityChips')):'';
+    let plasticThick=(material==='plastic')?chipGet(document.getElementById('plasticChips')):'';
+    let coating=chipGet(document.getElementById('coatingChips'));
+    let saveNeeded=false;
+    if(material==='plastic' && !PLASTIC_ALLOWED_THICKNESSES.includes(plasticThick)){
+      plasticThick=PLASTIC_DEFAULT_THICKNESS;
+      if(state.plasticThick!==plasticThick){ state.plasticThick=plasticThick; saveNeeded=true; }
+    }
+    if(material==='plastic' && !PLASTIC_ALLOWED_COATINGS.includes(coating)){
+      coating=PLASTIC_DEFAULT_COATING;
+      if(state.coating!==coating){ state.coating=coating; saveNeeded=true; }
+    }
+    if(saveNeeded) save();
+    const box=chipGet(document.getElementById('boxChips'));
     let cards=chipGet(document.getElementById('cardsChips')), cardsNum=0; if(cards==='other'){cardsNum=parseInt(document.getElementById('cardsOther').value||'0',10)||0;} else {cardsNum=parseInt(cards||'0',10)||0;}
     const edge=chipGet(document.getElementById('edgeChips')); const instruction=chipGet(document.getElementById('instrChips'))||'none';
     const yellow=document.getElementById('yellowBox').checked, foilBox=document.getElementById('foilBox').checked, embossCards=document.getElementById('embossCards').checked;
@@ -1049,7 +1108,7 @@ function enableDismiss(backdrop, closeSelectors){
 
     const materialObj={type:material||'paper',kind:'pvc'};
     if(material==='paper'){materialObj.paperPreset=density||'300-350';}
-    if(material==='plastic'){materialObj.thickness_mm=plasticThick?parseFloat(plasticThick):undefined;}
+    if(material==='plastic'){const thickVal=PLASTIC_ALLOWED_THICKNESSES.includes(plasticThick)?plasticThick:PLASTIC_DEFAULT_THICKNESS; materialObj.thickness_mm=parseFloat(thickVal);}
 
     const quoteState={
       format,
@@ -1064,7 +1123,7 @@ function enableDismiss(backdrop, closeSelectors){
       material:materialObj,
       materialType:material||'paper',
       materialPaperPreset:(material==='paper')?density:'',
-      plasticThick:plasticThick||'',
+      plasticThick:(material==='plastic')? (PLASTIC_ALLOWED_THICKNESSES.includes(plasticThick)?plasticThick:PLASTIC_DEFAULT_THICKNESS) : '',
       coating,
       printing,
       edge,
@@ -1145,7 +1204,7 @@ function enableDismiss(backdrop, closeSelectors){
     ];
     return rows.join('\n');
   }
-  function validateBeforeSend(){const miss=[]; if(!document.getElementById('email').value)miss.push('E-mail'); if(!document.getElementById('subject').value)miss.push('Тема'); if(!document.getElementById('phone').value)miss.push('Телефон'); if(!document.getElementById('city').value)miss.push('Город'); if(!document.getElementById('consent').checked)miss.push('Согласие'); if(miss.length){alert('Заполните обязательные поля:\n- '+miss.join('\n- ')); return false;} return true;}
+  function validateBeforeSend(){const miss=[]; if(!document.getElementById('email').value)miss.push('E-mail'); if(!document.getElementById('phone').value)miss.push('Телефон'); if(!document.getElementById('city').value)miss.push('Город'); if(!document.getElementById('consent').checked)miss.push('Согласие'); if(miss.length){alert('Заполните обязательные поля:\n- '+miss.join('\n- ')); return false;} return true;}
 
   function openApprove(){ calc(); document.getElementById('summaryText').textContent=buildSummary(); showModal(document.getElementById('approveModal')); document.getElementById('copyOk').style.display='none'; }
   document.getElementById('copyBtn').onclick=async ()=>{ const text=document.getElementById('summaryText').textContent; const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); let ok=false; try{ok=document.execCommand('copy');}catch(e){ok=false;} document.body.removeChild(ta); if(!ok && navigator.clipboard){ try{await navigator.clipboard.writeText(text); ok=true;}catch(e){} } if(ok){document.getElementById('copyOk').style.display=''; setTimeout(()=>document.getElementById('copyOk').style.display='none',1200);} };
@@ -1228,18 +1287,16 @@ document.getElementById('openWA').onclick = () =>
 
   document.getElementById('saveDraft').onclick=()=>{localStorage.setItem('calc_draft_master', JSON.stringify(state)); alert('Черновик сохранён на этом устройстве.');};
   document.getElementById('shareLink').onclick=()=>{const url=makeShareURL(); navigator.clipboard?.writeText(url).then(()=>alert('Ссылка скопирована.')).catch(()=>{window.prompt('Скопируйте ссылку:',url)});};
-  document.getElementById('loadShare').onclick=()=>loadFromURL();
 
   function makeShareURL(){const data=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(state))))); return location.origin+location.pathname+'?q='+data;}
-  function loadFromURL(){const url=new URL(location.href); const q=url.searchParams.get('q'); if(!q){alert('В ссылке нет данных.');return;} try{const obj=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(q))))); Object.assign(state,obj); applyStateToUI(); alert('Параметры применены.'); stepTo(6);}catch(e){alert('Не удалось прочитать ссылку.');}}
 
   function applyStateToUI(){
     document.getElementById('fx').value=state.fx||'81,55';
     if(state.format){const chip=document.querySelector(`#deckType .chip[data-val="${state.format}"]`); chip&&chip.click();}
     if(state.format==='custom'){document.getElementById('sizeW').value=state.sizeW||''; document.getElementById('sizeH').value=state.sizeH||'';}
-    if(state.material){const chip=document.querySelector(`#materialChips .chip[data-val="${state.material}"]`); chip&&chip.click();}
+    if(state.material){const chip=document.querySelector(`#materialChips .chip[data-val="${state.material}"]`); chip&&chip.click();} else {updateMaterialUI();}
     if(state.material==='paper' && state.density){const chip=document.querySelector(`#densityChips .chip[data-val="${state.density}"]`); chip&&chip.click();}
-    if(state.material==='plastic'){const chip=document.querySelector(`#plasticChips .chip[data-val="${state.plasticThick}"]`); chip&&chip.click();}
+    if(state.material==='plastic'){const chip=document.querySelector(`#plasticChips .chip[data-val="${state.plasticThick}"]`); if(chip){chip.click();} else {const def=document.querySelector(`#plasticChips .chip[data-val="${PLASTIC_DEFAULT_THICKNESS}"]`); def&&def.click();}}
     if(state.coating){const chip=document.querySelector(`#coatingChips .chip[data-val="${state.coating}"]`); chip&&chip.click();}
     if(state.box){const chip=document.querySelector(`#boxChips .chip[data-val="${state.box}"]`); chip&&chip.click();}
     if(state.cards){const chip=document.querySelector(`#cardsChips .chip[data-val="${state.cards}"]`); chip&&chip.click(); if(state.cards==='other'){document.getElementById('cardsOther').value=state.cardsOther||'';}}
@@ -1250,7 +1307,7 @@ document.getElementById('openWA').onclick = () =>
     document.getElementById('designs').value=state.designs||''; document.getElementById('perDesignQty').value=state.perDesignQty||'';
     if(state.needDesign){const chip=document.querySelector(`#designNeedChips .chip[data-val="${state.needDesign}"]`); chip&&chip.click();}
     if(state.needDesign==='yes'){document.getElementById('designBudget').value=state.designBudget||''; document.getElementById('designBudget').classList.remove('hidden');}
-    document.getElementById('email').value=state.email||''; document.getElementById('subject').value=state.subject||''; document.getElementById('phone').value=state.phone||''; document.getElementById('city').value=state.city||''; document.getElementById('comment').value=state.comment||''; document.getElementById('consent').checked=!!state.consent;
+    document.getElementById('email').value=state.email||''; document.getElementById('phone').value=state.phone||''; document.getElementById('city').value=state.city||''; document.getElementById('comment').value=state.comment||''; document.getElementById('consent').checked=!!state.consent;
     calc();
   }
 
