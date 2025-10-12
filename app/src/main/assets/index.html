@@ -114,6 +114,27 @@ header .logo.brand{flex:0 1 auto;min-width:0}
 .menu-close { margin-top:auto; align-self:flex-start; border:1px solid #d7dee3; background:#fff; padding:.45rem .6rem; border-radius:8px; cursor:pointer; }
 html.menu-locked, body.menu-locked { overflow:hidden; }
 
+.menu-editor-list{display:grid;gap:10px;margin:12px 0;}
+.menu-editor-item{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--b2);}
+.menu-editor-item.dragging{opacity:.6;}
+.menu-editor-handle{cursor:grab;font-size:18px;color:var(--muted);line-height:1;padding:4px 6px;user-select:none;}
+.menu-editor-field{flex:1 1 180px;min-width:0;}
+.menu-editor-label{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.menu-editor-field input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--b);background:rgba(7,26,16,.6);color:#fff;font-size:14px;}
+.menu-editor-field input::placeholder{color:rgba(255,255,255,.35);}
+.menu-editor-visible{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);user-select:none;white-space:nowrap;}
+.menu-editor-visible input{width:auto;}
+.menu-editor-status{min-height:18px;display:inline-block;}
+.menu-editor-status.success{color:var(--ok);}
+.menu-editor-status.error{color:#fbd5c5;}
+.menu-editor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
+.menu-editor-add{margin-top:4px;}
+@media(max-width:640px){
+  .menu-editor-item{flex-direction:column;align-items:stretch;}
+  .menu-editor-visible{justify-content:flex-start;}
+  .menu-editor-handle{align-self:flex-start;}
+}
+
 </style>
 </head>
 <body>
@@ -343,11 +364,22 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
     <div class="nav"><button class="btn secondary" id="back5" data-link>Назад</button></div>
   </section>
 
-<div class="sticky-bar">
-  <div class="sticky-inner">
-    <div class="priceBox"><div class="small">Цена за 1 колоду:</div><div id="stickyPrice" class="big">—</div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button id="stickyCalc" class="btn secondary" data-link>Пересчитать</button>
+  <section class="card" id="menuEditorCard">
+    <h2>Редактор меню</h2>
+    <p class="small">Настройте порядок, названия и видимость пунктов бургер-меню. Значение «Якорь» совпадает с идентификатором секции (без знака #).</p>
+    <div id="menuEditorList" class="menu-editor-list" role="list"></div>
+    <button id="menuAddBtn" class="btn secondary small menu-editor-add" type="button">+ Пункт</button>
+    <div class="menu-editor-actions">
+      <button id="menuSaveBtn" class="btn" type="button">Сохранить</button>
+      <span id="menuSaveStatus" class="small menu-editor-status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <div class="sticky-bar">
+    <div class="sticky-inner">
+      <div class="priceBox"><div class="small">Цена за 1 колоду:</div><div id="stickyPrice" class="big">—</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="stickyCalc" class="btn secondary" data-link>Пересчитать</button>
       <button id="stickyApprove" class="btn" data-link>Отправить</button>
     </div>
   </div>
@@ -2045,29 +2077,352 @@ document.getElementById('openWA').onclick = () =>
 })();
 </script>
 
+<script>
+(() => {
+  const STORAGE_KEY = 'nspcc.menu.items';
+  const DEFAULTS = [
+    { title: 'Документы', hash: 'documents', visible: true, order: 0 },
+    { title: 'Литература', hash: 'literature', visible: true, order: 1 },
+    { title: 'Галерея', hash: 'gallery', visible: true, order: 2 },
+    { title: 'Контакты', hash: 'contacts', visible: true, order: 3 }
+  ];
 
+  const drawerList = document.getElementById('menuList');
+  const editorList = document.getElementById('menuEditorList');
+  const addBtn = document.getElementById('menuAddBtn');
+  const saveBtn = document.getElementById('menuSaveBtn');
+  const statusEl = document.getElementById('menuSaveStatus');
 
+  if (!drawerList && !editorList) return;
 
+  const existingIds = new Set();
 
+  function generateId(){
+    let id;
+    do {
+      id = 'menu-' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    } while(existingIds.has(id));
+    existingIds.add(id);
+    return id;
+  }
 
+  function sanitizeHash(value){
+    return (value ?? '').toString().replace(/^#/, '').trim().replace(/\s+/g, '-');
+  }
 
+  function createItem(data = {}, fallbackOrder = 0){
+    let rawId = typeof data.id === 'string' ? data.id.trim() : '';
+    if (!rawId || existingIds.has(rawId)) {
+      rawId = generateId();
+    } else {
+      existingIds.add(rawId);
+    }
+    return {
+      id: rawId,
+      title: (data.title ?? '').toString().trim(),
+      hash: sanitizeHash(data.hash),
+      visible: data.visible !== false,
+      order: Number.isFinite(data.order) ? Number(data.order) : fallbackOrder
+    };
+  }
 
+  function loadItems(){
+    existingIds.clear();
+    let stored = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) stored = JSON.parse(raw);
+      }
+    } catch (err) {
+      console.warn('Menu storage parse error', err);
+      stored = null;
+    }
+    if (Array.isArray(stored) && stored.length) {
+      return stored.map((item, idx) => createItem(item, idx));
+    }
+    return DEFAULTS.map((item, idx) => createItem(item, idx));
+  }
 
+  let menuItems = loadItems();
 
+  function sortInPlace(){
+    menuItems.sort((a, b) => a.order - b.order);
+    menuItems.forEach((item, idx) => { item.order = idx; });
+  }
 
+  function visibleItems(){
+    return menuItems.filter(item => item.visible);
+  }
 
+  function clearStatus(){
+    if (!statusEl) return;
+    statusEl.textContent = '';
+    statusEl.classList.remove('error','success');
+  }
 
+  function showStatus(message, type){
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.classList.remove('error','success');
+    if (type) statusEl.classList.add(type);
+  }
 
+  function renderDrawer(){
+    if (!drawerList) return;
+    sortInPlace();
+    drawerList.innerHTML = '';
+    visibleItems().forEach(item => {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'menu-link';
+      link.href = item.hash ? `#${item.hash}` : '#';
+      link.textContent = item.title || 'Без названия';
+      li.appendChild(link);
+      drawerList.appendChild(li);
+    });
+  }
 
+  function renderEditor(){
+    if (!editorList) return;
+    editorList.innerHTML = '';
+    sortInPlace();
+    if (!menuItems.length) {
+      const empty = document.createElement('p');
+      empty.className = 'small muted';
+      empty.textContent = 'Добавьте пункты меню.';
+      editorList.appendChild(empty);
+      return;
+    }
+    menuItems.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'menu-editor-item';
+      row.draggable = true;
+      row.dataset.id = item.id;
+      row.setAttribute('role','listitem');
+
+      const handle = document.createElement('span');
+      handle.className = 'menu-editor-handle';
+      handle.setAttribute('aria-hidden','true');
+      handle.title = 'Перетащите, чтобы изменить порядок';
+      handle.textContent = '☰';
+      row.appendChild(handle);
+
+      const titleField = document.createElement('div');
+      titleField.className = 'menu-editor-field';
+      const titleLabel = document.createElement('div');
+      titleLabel.className = 'menu-editor-label';
+      titleLabel.textContent = 'Название';
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.dataset.field = 'title';
+      titleInput.value = item.title;
+      titleInput.placeholder = 'Напр.: Документы';
+      titleInput.autocomplete = 'off';
+      titleField.append(titleLabel, titleInput);
+
+      const hashField = document.createElement('div');
+      hashField.className = 'menu-editor-field';
+      const hashLabel = document.createElement('div');
+      hashLabel.className = 'menu-editor-label';
+      hashLabel.textContent = 'Якорь (#)';
+      const hashInput = document.createElement('input');
+      hashInput.type = 'text';
+      hashInput.dataset.field = 'hash';
+      hashInput.value = item.hash;
+      hashInput.placeholder = 'Напр.: documents';
+      hashInput.autocomplete = 'off';
+      hashField.append(hashLabel, hashInput);
+
+      const visibleLabel = document.createElement('label');
+      visibleLabel.className = 'menu-editor-visible';
+      const visibleInput = document.createElement('input');
+      visibleInput.type = 'checkbox';
+      visibleInput.dataset.field = 'visible';
+      visibleInput.checked = !!item.visible;
+      visibleLabel.append(visibleInput, document.createTextNode('Виден'));
+
+      row.append(titleField, hashField, visibleLabel);
+      editorList.appendChild(row);
+    });
+  }
+
+  function updateOrdersFromDom(){
+    if (!editorList) return;
+    const rows = [...editorList.querySelectorAll('.menu-editor-item')];
+    rows.forEach((row, idx) => {
+      const item = menuItems.find(el => el.id === row.dataset.id);
+      if (item) item.order = idx;
+    });
+    sortInPlace();
+  }
+
+  function validateMenu(){
+    sortInPlace();
+    const errors = [];
+    const hashes = new Set();
+    menuItems.forEach((item, idx) => {
+      item.title = (item.title || '').trim();
+      item.hash = sanitizeHash(item.hash);
+      item.order = idx;
+      if (!item.title) {
+        errors.push(`Укажите название для пункта №${idx + 1}.`);
+      }
+      if (!item.hash) {
+        errors.push(`Укажите якорь для пункта «${item.title || `№${idx + 1}`}».`);
+      } else {
+        const key = item.hash.toLowerCase();
+        if (hashes.has(key)) {
+          errors.push(`Якорь «${item.hash}» повторяется.`);
+        }
+        hashes.add(key);
+      }
+    });
+    return errors;
+  }
+
+  renderDrawer();
+  renderEditor();
+
+  if (editorList){
+    editorList.addEventListener('input', (event) => {
+      const field = event.target.dataset.field;
+      if (!field) return;
+      const row = event.target.closest('.menu-editor-item');
+      if (!row) return;
+      const item = menuItems.find(el => el.id === row.dataset.id);
+      if (!item) return;
+      if (field === 'title') {
+        item.title = event.target.value;
+      } else if (field === 'hash') {
+        item.hash = event.target.value;
+      }
+      clearStatus();
+    });
+
+    editorList.addEventListener('change', (event) => {
+      const field = event.target.dataset.field;
+      if (field !== 'visible') return;
+      const row = event.target.closest('.menu-editor-item');
+      if (!row) return;
+      const item = menuItems.find(el => el.id === row.dataset.id);
+      if (!item) return;
+      item.visible = !!event.target.checked;
+      clearStatus();
+    });
+
+    editorList.addEventListener('blur', (event) => {
+      const field = event.target.dataset.field;
+      if (!field) return;
+      const row = event.target.closest('.menu-editor-item');
+      if (!row) return;
+      const item = menuItems.find(el => el.id === row.dataset.id);
+      if (!item) return;
+      if (field === 'title') {
+        const trimmed = event.target.value.trim();
+        item.title = trimmed;
+        event.target.value = trimmed;
+      }
+      if (field === 'hash') {
+        const sanitized = sanitizeHash(event.target.value);
+        item.hash = sanitized;
+        event.target.value = sanitized;
+      }
+    }, true);
+
+    let dragActive = null;
+
+    editorList.addEventListener('dragstart', (event) => {
+      const row = event.target.closest('.menu-editor-item');
+      if (!row) return;
+      dragActive = row;
+      row.classList.add('dragging');
+      event.dataTransfer?.setData('text/plain', row.dataset.id || '');
+      event.dataTransfer?.setDragImage(row, 20, 20);
+      event.dataTransfer?.effectAllowed = 'move';
+    });
+
+    editorList.addEventListener('dragover', (event) => {
+      if (!dragActive) return;
+      event.preventDefault();
+      const after = getDragAfterElement(editorList, event.clientY);
+      if (!after) {
+        editorList.appendChild(dragActive);
+      } else if (after !== dragActive) {
+        editorList.insertBefore(dragActive, after);
+      }
+    });
+
+    editorList.addEventListener('drop', (event) => {
+      if (dragActive) event.preventDefault();
+    });
+
+    editorList.addEventListener('dragend', () => {
+      if (dragActive) {
+        dragActive.classList.remove('dragging');
+        dragActive = null;
+        updateOrdersFromDom();
+        clearStatus();
+      }
+    });
+  }
+
+  function getDragAfterElement(container, y){
+    const items = [...container.querySelectorAll('.menu-editor-item:not(.dragging)')];
+    return items.reduce((closest, child) => {
+      const box = child.getBoundingClientRect();
+      const offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closest.offset) {
+        return { offset, element: child };
+      }
+      return closest;
+    }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+  }
+
+  addBtn?.addEventListener('click', () => {
+    const newItem = createItem({ title: 'Новый пункт', hash: '', visible: true, order: menuItems.length }, menuItems.length);
+    menuItems.push(newItem);
+    sortInPlace();
+    renderEditor();
+    clearStatus();
+    const lastTitle = editorList?.querySelector('.menu-editor-item:last-of-type input[data-field="title"]');
+    lastTitle?.focus();
+    lastTitle?.select();
+  });
+
+  saveBtn?.addEventListener('click', () => {
+    if (editorList) updateOrdersFromDom();
+    const errors = validateMenu();
+    if (errors.length) {
+      showStatus(errors[0], 'error');
+      return;
+    }
+    try {
+      if (typeof localStorage === 'undefined') throw new Error('Storage unavailable');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(menuItems));
+      showStatus('Сохранено', 'success');
+      renderDrawer();
+      renderEditor();
+    } catch (err) {
+      console.warn('Menu save error', err);
+      showStatus('Не удалось сохранить изменения', 'error');
+    }
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    menuItems = loadItems();
+    sortInPlace();
+    renderDrawer();
+    renderEditor();
+    clearStatus();
+  });
+})();
+</script>
 
 <aside id="menuDrawer" class="menu-drawer" aria-hidden="true">
   <nav aria-label="Основное меню">
-    <ul class="menu-list">
-      <li><a href="#documents" class="menu-link">Документы</a></li>
-      <li><a href="#literature" class="menu-link">Литература</a></li>
-      <li><a href="#gallery"   class="menu-link">Галерея</a></li>
-      <li><a href="#contacts"  class="menu-link">Контакты</a></li>
-    </ul>
+    <ul class="menu-list" id="menuList"></ul>
     <button id="menuClose" class="menu-close" aria-label="Закрыть меню">×</button>
   </nav>
 </aside>
@@ -2130,7 +2485,10 @@ document.getElementById('openWA').onclick = () =>
   btn.addEventListener('click', openMenu);
   closeBtn.addEventListener('click', closeMenu);
   overlay.addEventListener('click', closeMenu);
-  drawer.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', closeMenu));
+  drawer.addEventListener('click', (event) => {
+    const link = event.target.closest('.menu-link');
+    if (link) closeMenu();
+  });
 
 })();
 </script>
