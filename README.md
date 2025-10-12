@@ -2,22 +2,20 @@
 
 This project wraps your HTML calculator into an Android WebView app.
 
-## Build locally (Android Studio)
-1. Open this folder in **Android Studio**.
-2. Let it sync Gradle. (SDK 35 target; JDK 17)
-3. Run ▶ to install *app* on a device/emulator.
-   > **Note:** the repository omits `gradle/wrapper/gradle-wrapper.jar`. Use a locally installed Gradle or restore the wrapper before invoking command-line builds.
+## Сборка
 
-## Build on GitHub Actions
-1. Push this project to a GitHub repo.
-2. The provided workflow `.github/workflows/android.yml` builds a Debug APK.
-3. Download the artifact from the Actions run.
+- Сборка выполняется в GitHub Actions. Workflow ставит Android SDK, создаёт `local.properties` и собирает Debug APK (артефакт `app-debug.apk`) вместе с логом (`ci_build.log`).
+- Если нужно пересоздать Gradle Wrapper, workflow использует установленный в runner системный Gradle — бинарный `gradle-wrapper.jar` не хранится в репозитории.
+- Локально откройте проект в **Android Studio**, а перед запуском скопируйте `local.properties.sample` в `local.properties`, прописав путь к своему Android SDK. Остальные бинарные артефакты (APK, логи) не коммитим: они доступны как артефакты GitHub Actions.
 
 ## Replace HTML
 Put your file at `app/src/main/assets/index.html` (already added).
 
-## Примечание по документам
-Временные шаблоны DOCX встроены прямо в `index.html` как Base64-строки, чтобы в репозитории не было бинарных файлов. В рабочем окружении файлы можно будет подменить загрузкой из хранилища или админ-панели.
+## Примечания по контенту
+
+- **Документы.** Встроенные шаблоны DOCX хранятся прямо в `index.html` как Base64-строки и сохраняются через `Native.docs.saveBase64`. В боевой среде их заменит загрузка из Firebase Storage.
+- **Фото.** Превью и полноразмерные варианты генерируются в виде SVG data URI — локальных PNG/JPG в репозитории нет. Реальные фото будут подгружаться из Firebase.
+- **Литература.** PDF берутся из Firebase. Если конфигурация не задана, раздел покажет заглушку о временной недоступности.
 
 ## Firebase (Firestore + Storage)
 

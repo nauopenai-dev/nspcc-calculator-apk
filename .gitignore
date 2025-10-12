@@ -1,0 +1,33 @@
+# локальные SDK и IDE
+local.properties
+.idea/
+*.iml
+
+# бинарные артефакты/архивы
+*.apk
+*.aar
+*.jar
+*.zip
+*.tar
+*.tar.gz
+
+# документы и медиа (не хранить в репо)
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+
+# gradle wrapper jar не версионируем
+gradle/wrapper/gradle-wrapper.jar
+
+# ассеты, которые теперь генерируются/грузятся из сети
+app/src/main/assets/docs/*
+app/src/main/assets/photos/**
