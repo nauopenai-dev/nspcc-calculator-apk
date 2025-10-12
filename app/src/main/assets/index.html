@@ -1701,6 +1701,96 @@ document.getElementById('openWA').onclick = () =>
 </script>
 <script>
 (() => {
+  const SAMPLE_DOCX_BASE64_1 = [
+    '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',
+    'AAAEAAAAAFBLBQYAAAAACAAIAKACAAA/BwAAAAA=',
+  ]
+    .join('');
+
+  const SAMPLE_DOCX_BASE64_2 = [
+    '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',
+  ]
+    .join('');
+
+  window.LOCAL_DOC_TEMPLATES = [
+    {
+      id: 'local-doc-spec',
+      title: 'Бриф для NSPCC',
+      summary: 'Шаблон с минимальным набором полей для согласования тиража.',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      display: 'nspcc_brief.docx',
+      base64: SAMPLE_DOCX_BASE64_1,
+      b64: SAMPLE_DOCX_BASE64_1,
+    },
+    {
+      id: 'local-doc-brief',
+      title: 'Черновик брифа на колоду',
+      summary: 'Простая заготовка для подготовки технического задания.',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      display: 'deck_brief_template.docx',
+      base64: SAMPLE_DOCX_BASE64_2,
+      b64: SAMPLE_DOCX_BASE64_2,
+    },
+  ];
+})();
+</script>
+<script>
+(() => {
   const helpers = window.AppNative || {};
   const waitForFbApi = helpers.waitForFbApi || (async () => window.FB_API);
   const safeFileName = helpers.safeFileName || ((title, ext) => {
@@ -1716,6 +1806,23 @@ document.getElementById('openWA').onclick = () =>
   });
   const openWithNativeCache = helpers.openWithNativeCache || ((url) => { if (url) window.open(url, '_blank'); });
   const network = window.NetworkBanner || { show: () => {}, hide: () => {} };
+  const fallbackDocsRaw = Array.isArray(window.LOCAL_DOC_TEMPLATES) ? window.LOCAL_DOC_TEMPLATES : [];
+  const fallbackDocs = fallbackDocsRaw.map((doc, index) => {
+    const title = doc?.title || 'Документ';
+    const display = doc?.display || safeFileName(title, 'docx');
+    return {
+      id: doc?.id || `local-doc-${index + 1}`,
+      title,
+      summary: doc?.summary || '',
+      mime: doc?.mime || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      base64: doc?.base64 || doc?.b64 || '',
+      display,
+      version: doc?.version || '',
+      createdAt: doc?.createdAt || '',
+      downloadUrl: null,
+      derivedPdfUrl: doc?.derivedPdfUrl || ''
+    };
+  });
 
   const view = document.getElementById('view-documents');
   const list = document.getElementById('docList');
@@ -1724,7 +1831,7 @@ document.getElementById('openWA').onclick = () =>
 
   if (!view || !list || !statusEl || !moreBtn) return;
 
-  const state = { items: [], hasMore: false, loading: false, loaded: false };
+  const state = { items: [], hasMore: false, loading: false, loaded: false, usingFallback: false };
   const ENT = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ENT[ch]);
   const truncate = (value, len) => {
@@ -1732,6 +1839,65 @@ document.getElementById('openWA').onclick = () =>
     const s = String(value);
     return s.length > len ? s.slice(0, len - 1).trimEnd() + '…' : s;
   };
+
+  function getNativeDocsBridge() {
+    try {
+      const native = window.Native;
+      if (!native) return null;
+      if (native.docs && typeof native.docs.saveBase64 === 'function') {
+        return native.docs;
+      }
+      if (typeof native.docs === 'function') {
+        const obj = native.docs();
+        if (obj && typeof obj.saveBase64 === 'function') {
+          return obj;
+        }
+      }
+      if (typeof native.saveBase64 === 'function') {
+        return native;
+      }
+    } catch (err) {
+      console.warn('Native docs bridge error', err);
+    }
+    return null;
+  }
+
+  function saveDocBase64(item) {
+    if (!item) return;
+    const raw = item.base64 || item.b64 || '';
+    const cleaned = String(raw || '').replace(/\s+/g, '');
+    if (!cleaned) return;
+    const display = item.display || safeFileName(item.title || 'Документ', 'docx');
+    const mime = item.mime || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const bridge = getNativeDocsBridge();
+    if (bridge && typeof bridge.saveBase64 === 'function') {
+      try {
+        bridge.saveBase64(cleaned, display, mime);
+        return;
+      } catch (err) {
+        console.warn('Native docs.saveBase64 failed', err);
+      }
+    }
+    try {
+      const byteString = atob(cleaned);
+      const len = byteString.length;
+      const buffer = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        buffer[i] = byteString.charCodeAt(i);
+      }
+      const blob = new Blob([buffer], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = display;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err) {
+      console.error('Base64 download failed', err);
+    }
+  }
 
   function setStatus(message, variant) {
     if (!statusEl) return;
@@ -1751,9 +1917,13 @@ document.getElementById('openWA').onclick = () =>
     const summary = esc(item.summary || '');
     const mime = (item.mime || '').toLowerCase();
     const typeLabel = mime.includes('wordprocessingml') ? 'DOCX' : (mime.includes('msword') ? 'DOC' : 'DOC/DOCX');
+    const base64 = item.base64 || item.b64 || '';
+    const hasBase64 = !!String(base64 || '').trim();
     const link = item.downloadUrl
       ? `<a class="doc-btn" href="${esc(item.downloadUrl)}" target="_blank" rel="noopener">Скачать ${typeLabel}</a>`
-      : `<span class="doc-btn disabled" aria-disabled="true">Ссылка недоступна</span>`;
+      : hasBase64
+        ? `<button class="doc-btn" type="button" data-action="save-doc" data-id="${esc(item.id || '')}">Скачать (Word)</button>`
+        : `<span class="doc-btn disabled" aria-disabled="true">Ссылка недоступна</span>`;
     const pdfBtn = item.derivedPdfUrl
       ? `<button class="doc-btn" type="button" data-action="open-pdf" data-url="${esc(item.derivedPdfUrl)}" data-title="${title}">Открыть (PDF)</button>`
       : '';
@@ -1813,11 +1983,22 @@ document.getElementById('openWA').onclick = () =>
       const result = await api.loadDocuments(!!reset);
       state.loading = false;
       if (result && result.error) {
-        handleError(result.error, reset);
-        render();
+        if (result.error === 'no-config' && fallbackDocs.length) {
+          network.hide();
+          state.items = fallbackDocs.map(item => ({ ...item }));
+          state.hasMore = false;
+          state.loaded = true;
+          state.usingFallback = true;
+          setStatus('Доступны офлайн-шаблоны документов.', '');
+          render();
+        } else {
+          handleError(result.error, reset);
+          render();
+        }
         return;
       }
       network.hide();
+      state.usingFallback = false;
       if (reset) {
         state.items = Array.isArray(result.items) ? result.items.slice() : [];
       } else if (Array.isArray(result.items)) {
@@ -1841,6 +2022,16 @@ document.getElementById('openWA').onclick = () =>
 
   moreBtn.addEventListener('click', () => fetchDocuments(false));
   list.addEventListener('click', (event) => {
+    const saveBtn = event.target.closest('[data-action="save-doc"]');
+    if (saveBtn) {
+      event.preventDefault();
+      const id = saveBtn.getAttribute('data-id');
+      const item = state.items.find(entry => String(entry.id) === String(id));
+      if (item) {
+        saveDocBase64(item);
+      }
+      return;
+    }
     const btn = event.target.closest('[data-action="open-pdf"]');
     if (!btn) return;
     event.preventDefault();
