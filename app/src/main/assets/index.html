@@ -82,9 +82,108 @@ textarea{min-height:90px;resize:vertical}
   .brand-identity .brand-text{align-items:center}
   .brand-logo{width:clamp(140px,42vw,230px)}
 }
+
+/* === бургер-меню и новые разделы === */
+#menuButton{position:fixed;top:14px;left:14px;z-index:20;width:44px;height:44px;border-radius:12px;border:1px solid var(--b);background:rgba(9,26,16,.85);color:var(--gold);font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#menuButton:focus-visible{outline:2px solid var(--gold)}
+#menuOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:18;display:none}
+#menuOverlay[data-visible="1"]{display:block}
+#menuDrawer{position:fixed;top:0;bottom:0;left:0;width:min(320px,80vw);background:rgba(7,24,14,.96);border-right:1px solid rgba(255,255,255,.08);box-shadow:8px 0 30px rgba(0,0,0,.35);z-index:19;transform:translateX(-105%);transition:transform .24s ease;display:flex;flex-direction:column;padding:16px 14px;gap:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#menuDrawer[data-open="1"]{transform:translateX(0)}
+#menuDrawer h4{margin:0;font-size:18px;color:#f3f6f4;font-family:"Cormorant Garamond","Inter",serif}
+.menu-drawer-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.menu-drawer-list li{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:rgba(16,48,31,.7);border:1px solid rgba(255,255,255,.06);cursor:pointer}
+.menu-drawer-list li[data-active="1"]{background:rgba(24,65,44,.82);border-color:rgba(230,194,102,.35);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.menu-drawer-list .menu-item-title{font-size:15px;color:#f1f7f2;font-weight:600}
+.menu-drawer-list .menu-item-type{font-size:12px;color:var(--muted)}
+.menu-views{position:fixed;inset:0;padding:72px 16px 16px;overflow-y:auto;z-index:17;pointer-events:none}
+.menu-views[data-visible="1"]{pointer-events:auto}
+.menu-view{display:none;max-width:1024px;margin:0 auto;background:rgba(8,26,15,.82);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px;box-shadow:0 18px 36px rgba(0,0,0,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.menu-view.active{display:block}
+.menu-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.menu-card{background:rgba(12,32,20,.66);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.menu-card h5{margin:0;font-size:16px;color:#f5f7f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-card p{margin:0;font-size:13px;color:var(--muted);line-height:1.4;max-height:3.6em;overflow:hidden}
+.menu-card .menu-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.menu-card button{border:none;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;background:rgba(24,65,44,.86);color:#f4f8f2}
+.menu-thumb-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.menu-thumb{width:100%;aspect-ratio:1;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:transform .2s}
+.menu-thumb:hover{transform:scale(1.02)}
+.menu-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:30}
+.menu-lightbox[data-open="1"]{display:flex}
+.menu-lightbox img{max-width:92vw;max-height:92vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.menu-admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.menu-admin-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.menu-admin-row{display:grid;gap:8px;grid-template-columns:1fr 120px 90px 60px}
+.menu-admin-row input,.menu-admin-row select{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(10,28,17,.75);color:#f4f7f2;font-size:14px}
+.menu-admin-empty{padding:18px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);color:var(--muted);text-align:center}
+.menu-admin-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:16px}
+.menu-admin-form textarea{grid-column:1/-1;min-height:90px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(10,28,17,.75);color:#f5f7f3;font-size:14px}
+.menu-admin-form input[type="file"]{grid-column:1/-1;color:#f5f7f3}
+.menu-pagination{display:flex;justify-content:center;margin-top:16px}
+.menu-pagination button{border:none;padding:10px 16px;border-radius:999px;background:rgba(24,65,44,.85);color:#f6f9f4;font-weight:600;cursor:pointer}
+.menu-empty{padding:16px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);text-align:center;color:var(--muted)}
 </style>
 </head>
 <body>
+
+<button id="menuButton" aria-label="Меню">☰</button>
+<div id="menuOverlay" data-visible="0"></div>
+<aside id="menuDrawer" aria-hidden="true" data-open="0">
+  <h4>Меню</h4>
+  <ul class="menu-drawer-list" id="menuDrawerList"></ul>
+  <div class="small muted">Обновлено автоматически</div>
+</aside>
+<div id="menuViews" class="menu-views" data-visible="0">
+  <section id="view-literature" class="menu-view" data-view="literature">
+    <h3>Литература</h3>
+    <div class="menu-cards" id="literatureList"></div>
+    <div class="menu-pagination"><button id="literatureMore" type="button" class="hidden">Загрузить ещё</button></div>
+  </section>
+  <section id="view-documents" class="menu-view" data-view="documents">
+    <h3>Документы</h3>
+    <div class="menu-cards" id="documentsList"></div>
+    <div class="menu-pagination"><button id="documentsMore" type="button" class="hidden">Загрузить ещё</button></div>
+  </section>
+  <section id="view-photos" class="menu-view" data-view="photos">
+    <h3>Фото</h3>
+    <div class="menu-thumb-grid" id="photosGrid"></div>
+    <div class="menu-pagination"><button id="photosMore" type="button" class="hidden">Загрузить ещё</button></div>
+  </section>
+  <section id="view-contacts" class="menu-view" data-view="contacts">
+    <h3>Контакты</h3>
+    <div id="contactsContent" class="menu-card" style="max-width:480px"></div>
+  </section>
+  <section id="view-admin-menu" class="menu-view" data-view="admin">
+    <h3>Админ-панель «Меню»</h3>
+    <div class="menu-admin-actions">
+      <button class="btn secondary" id="adminAddSection" type="button">Добавить раздел</button>
+      <button class="btn" id="adminSaveSections" type="button">Сохранить</button>
+      <button class="btn" id="adminPublishSections" type="button">Обновить на сервере</button>
+    </div>
+    <div id="adminSections" class="menu-admin-list"></div>
+    <div class="menu-admin-form">
+      <input id="adminFileTitle" type="text" placeholder="Название файла *" required>
+      <input id="adminFileSummary" type="text" placeholder="Краткое описание">
+      <input id="adminFileSection" type="text" placeholder="ID раздела">
+      <input id="adminFileAccept" type="text" value=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+      <textarea id="adminFileLog" placeholder="Журнал"></textarea>
+      <input id="adminFileInput" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+      <button class="btn secondary" id="adminUploadFile" type="button">Загрузить файл</button>
+    </div>
+    <h4 style="margin-top:18px">Контакты</h4>
+    <div class="menu-admin-form">
+      <input id="adminContactPhone" type="text" placeholder="Телефон">
+      <input id="adminContactEmail" type="email" placeholder="E-mail">
+      <input id="adminContactSite" type="text" placeholder="Сайт">
+      <textarea id="adminContactAddress" placeholder="Адрес / примечания"></textarea>
+      <button class="btn secondary" id="adminSaveContacts" type="button">Сохранить контакты</button>
+    </div>
+  </section>
+</div>
+<div class="menu-lightbox" id="menuLightbox">
+  <img id="menuLightboxImg" alt="Просмотр">
+</div>
 
 <canvas id="suitsCanvas" aria-hidden="true"></canvas>
 
@@ -1262,6 +1361,641 @@ document.getElementById('openWA').onclick = () =>
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
   enableDismiss(document.getElementById('adminModal'),   ['#adminClose','#adminCloseX']);
+})();
+</script>
+<script>
+(function(){
+  const cfg = window.menuConfig = Object.assign({
+    pagination:{pageSize:6},
+    admin:{pin:''},
+    files:{maxSizeMb:20},
+    firebase:{}
+  }, window.menuConfig||{});
+
+  if(window.Native?.configure){
+    try{ window.Native.configure(JSON.stringify({adminPin:cfg.admin?.pin||''})); }catch(e){ console.warn('Native.configure error', e); }
+  }
+
+  const viewMap = {
+    literature:'view-literature',
+    documents:'view-documents',
+    photos:'view-photos',
+    contacts:'view-contacts',
+    admin:'view-admin-menu'
+  };
+
+  const menuButton=document.getElementById('menuButton');
+  const drawer=document.getElementById('menuDrawer');
+  const overlay=document.getElementById('menuOverlay');
+  const menuViews=document.getElementById('menuViews');
+  const drawerList=document.getElementById('menuDrawerList');
+  const lightbox=document.getElementById('menuLightbox');
+  const lightboxImg=document.getElementById('menuLightboxImg');
+
+  const defaults={
+    sections:[
+      {id:'literature',title:'Литература',type:'literature',order:1,visible:true,updatedAt:Date.now()},
+      {id:'documents',title:'Документы',type:'documents',order:2,visible:true,updatedAt:Date.now()},
+      {id:'photos',title:'Фото',type:'photos',order:3,visible:true,updatedAt:Date.now()},
+      {id:'contacts',title:'Контакты',type:'contacts',order:4,visible:true,updatedAt:Date.now()}
+    ],
+    files:{
+      literature:[
+        {id:'lit1',title:'Пример каталога',summary:'Демонстрационный PDF-файл.',mime:'application/pdf',url:'https://example.com/sample.pdf',version:1}
+      ],
+      documents:[
+        {id:'doc1',title:'Шаблон договора',summary:'DOCX-образец.',mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',url:'https://example.com/doc.docx',version:1}
+      ],
+      photos:[
+        {id:'ph1',title:'Производство',summary:'',mime:'image/jpeg',url:'https://picsum.photos/1200/800?random=1',thumbUrl:'https://picsum.photos/seed/nautilus/200',version:1}
+      ]
+    },
+    contacts:{
+      phone:'+7 (913) 000-00-00',
+      email:'hello@example.com',
+      site:'https://example.com',
+      address:'Новосибирск, ул. Примерная, 1'
+    }
+  };
+
+  const storage={
+    sectionsKey:'menu_sections_v1',
+    contactsKey:'menu_contacts_v1',
+    filesKey:id=>`menu_files_${id}`,
+    loadSections(){
+      try{
+        const raw=localStorage.getItem(this.sectionsKey);
+        if(raw){return JSON.parse(raw);} }
+      catch(e){console.warn('sections parse',e);}
+      return JSON.parse(JSON.stringify(defaults.sections));
+    },
+    saveSections(list){
+      localStorage.setItem(this.sectionsKey, JSON.stringify(list));
+    },
+    loadFiles(id){
+      try{
+        const raw=localStorage.getItem(this.filesKey(id));
+        if(raw){return JSON.parse(raw);} }
+      catch(e){console.warn('files parse',e);}
+      return JSON.parse(JSON.stringify(defaults.files[id]||[]));
+    },
+    saveFiles(id,items){
+      localStorage.setItem(this.filesKey(id), JSON.stringify(items));
+    },
+    loadContacts(){
+      try{
+        const raw=localStorage.getItem(this.contactsKey);
+        if(raw){return JSON.parse(raw);} }
+      catch(e){console.warn('contacts parse',e);}
+      return JSON.parse(JSON.stringify(defaults.contacts));
+    },
+    saveContacts(data){
+      localStorage.setItem(this.contactsKey, JSON.stringify(data));
+    }
+  };
+
+  const repo={
+    sections:{
+      async list(){
+        const list=storage.loadSections();
+        return list.slice().sort((a,b)=>(a.order||0)-(b.order||0));
+      },
+      async save(sections){
+        storage.saveSections(sections);
+        return sections;
+      }
+    },
+    files:{
+      async list(sectionId,opts){
+        const pageSize=opts?.pageSize||cfg.pagination.pageSize||6;
+        const all=storage.loadFiles(sectionId);
+        let startIndex=0;
+        if(typeof opts?.startAfter==='number'){
+          startIndex=opts.startAfter;
+        } else if(opts?.startAfter){
+          const idx=all.findIndex(it=>it.id===opts.startAfter);
+          startIndex=idx>=0?idx+1:0;
+        }
+        const slice=all.slice(startIndex,startIndex+pageSize);
+        const nextIndex=startIndex+slice.length<all.length?startIndex+slice.length:null;
+        const nextToken=nextIndex!==null?all[Math.min(all.length-1,nextIndex-1)]?.id:null;
+        return {items:slice,nextCursor:nextIndex,nextToken};
+      }
+    }
+  };
+
+  const state={
+    sections:[],
+    activeId:null,
+    cursors:{},
+    adminUnlocked:false
+  };
+
+  const ui={
+    truncate(text,limit){
+      if(!text) return '';
+      const str=String(text);
+      if(str.length<=limit) return str;
+      return str.slice(0,Math.max(0,limit-1))+'…';
+    }
+  };
+
+  function toggleDrawer(open){
+    const v=open?'1':'0';
+    drawer.dataset.open=v;
+    drawer.setAttribute('aria-hidden',open?'false':'true');
+    overlay.dataset.visible=open?'1':'0';
+  }
+
+  function closeDrawer(){ toggleDrawer(false); }
+
+  menuButton?.addEventListener('click',()=>{
+    toggleDrawer(drawer?.dataset.open!=='1');
+  });
+  overlay?.addEventListener('click',closeDrawer);
+
+  document.addEventListener('keydown',ev=>{
+    if(ev.key==='Escape'){
+      if(lightbox?.dataset.open==='1'){ closeLightbox(); return; }
+      if(drawer?.dataset.open==='1'){ closeDrawer(); }
+    }
+  });
+
+  function closeLightbox(){
+    if(!lightbox) return;
+    lightbox.dataset.open='0';
+    lightboxImg?.setAttribute('src','');
+  }
+  lightbox?.addEventListener('click',closeLightbox);
+
+  function openLightbox(url){
+    if(!lightbox||!lightboxImg){ window.open(url,'_blank'); return; }
+    lightboxImg.src=url;
+    lightbox.dataset.open='1';
+  }
+
+  function renderMenu(sections){
+    drawerList.innerHTML='';
+    const visible=sections.filter(s=>s.visible!==false).sort((a,b)=>(a.order||0)-(b.order||0));
+    if(!visible.length){
+      const li=document.createElement('li');
+      li.innerHTML='<div class="menu-item-title">Нет разделов</div>';
+      li.style.opacity='0.7';
+      drawerList.appendChild(li);
+    } else {
+      visible.forEach(section=>{
+        const li=document.createElement('li');
+        li.dataset.section=section.id;
+        li.innerHTML=`<div class="menu-item-title">${section.title}</div><div class="menu-item-type">${section.type}</div>`;
+        li.addEventListener('click',()=>{
+          showSection(section);
+          closeDrawer();
+        });
+        drawerList.appendChild(li);
+      });
+    }
+
+    const adminLi=document.createElement('li');
+    adminLi.innerHTML='<div class="menu-item-title">Админ</div><div class="menu-item-type">настройки меню</div>';
+    adminLi.addEventListener('click',async()=>{
+      const ok=await ensureAdminAccess();
+      if(ok){
+        state.adminUnlocked=true;
+        showView(viewMap.admin);
+        closeDrawer();
+      }
+    });
+    drawerList.appendChild(adminLi);
+
+    updateDrawerActive();
+  }
+
+  function updateDrawerActive(){
+    const nodes=drawerList.querySelectorAll('li');
+    nodes.forEach(li=>{
+      const sectionId=li.dataset.section;
+      const viewId=sectionId?viewIdBySection(sectionId): (li.textContent?.includes('Админ')?viewMap.admin:null);
+      li.dataset.active = viewId && viewId===state.activeId ? '1':'0';
+    });
+  }
+
+  function viewIdBySection(sectionId){
+    const section=state.sections.find(s=>s.id===sectionId);
+    if(!section) return null;
+    return viewMap[section.type];
+  }
+
+  function showSection(section){
+    const viewId=viewMap[section.type];
+    if(!viewId) return;
+    showView(viewId);
+    if(section.type==='contacts'){
+      renderContacts();
+    } else if(section.type==='admin'){ return; }
+    else {
+      loadSectionData(section,true);
+    }
+  }
+
+  function showView(viewId){
+    const views=document.querySelectorAll('.menu-view');
+    views.forEach(v=>{
+      if(v.id===viewId){
+        v.classList.add('active');
+      } else {
+        v.classList.remove('active');
+      }
+    });
+    state.activeId=viewId;
+    menuViews.dataset.visible=viewId?'1':'0';
+    updateDrawerActive();
+  }
+
+  async function loadSectionData(section,reset){
+    const key=section.id;
+    const cursorInfo=state.cursors[key]||{items:[],nextCursor:null};
+    const response=await repo.files.list(section.id,{pageSize:cfg.pagination.pageSize,startAfter:reset?null:cursorInfo.nextCursor});
+    if(reset){ cursorInfo.items=[]; }
+    cursorInfo.items=cursorInfo.items.concat(response.items);
+    cursorInfo.nextCursor=response.nextCursor??null;
+    state.cursors[key]=cursorInfo;
+    renderSectionContent(section,cursorInfo.items,response.items,reset,response.nextCursor!=null);
+  }
+
+  function renderSectionContent(section,allItems,newItems,reset,hasMore){
+    if(section.type==='literature'){ renderLiterature(section,allItems,newItems,reset,hasMore); }
+    else if(section.type==='documents'){ renderDocuments(section,allItems,newItems,reset,hasMore); }
+    else if(section.type==='photos'){ renderPhotos(section,allItems,newItems,reset,hasMore); }
+  }
+
+  function renderLiterature(section,allItems,newItems,reset,hasMore){
+    const list=document.getElementById('literatureList');
+    if(!list) return;
+    if(reset){ list.innerHTML=''; }
+    const toRender=reset?allItems:newItems;
+    if(!allItems.length){
+      list.innerHTML='<div class="menu-empty">Нет литературы</div>';
+    } else {
+      toRender.forEach(item=>{
+        const card=document.createElement('div');
+        card.className='menu-card';
+        card.innerHTML=`<h5>📄 ${ui.truncate(item.title,25)}</h5><p>${ui.truncate(item.summary||'',100)}</p>`;
+        const actions=document.createElement('div');
+        actions.className='menu-card-actions';
+        const openBtn=document.createElement('button');
+        openBtn.type='button';
+        openBtn.textContent='Открыть';
+        openBtn.addEventListener('click',()=>openFile(item,section));
+        actions.appendChild(openBtn);
+        card.appendChild(actions);
+        list.appendChild(card);
+      });
+    }
+    setupLoadMore('literatureMore',hasMore,()=>loadSectionData(section,false));
+  }
+
+  function renderDocuments(section,allItems,newItems,reset,hasMore){
+    const list=document.getElementById('documentsList');
+    if(!list) return;
+    if(reset){ list.innerHTML=''; }
+    const toRender=reset?allItems:newItems;
+    if(!allItems.length){
+      list.innerHTML='<div class="menu-empty">Нет документов</div>';
+    } else {
+      toRender.forEach(item=>{
+        const card=document.createElement('div');
+        card.className='menu-card';
+        const icon=item.mime?.includes('pdf')?'📕':'📑';
+        card.innerHTML=`<h5>${icon} ${ui.truncate(item.title,25)}</h5><p>${ui.truncate(item.summary||'',100)}</p>`;
+        const actions=document.createElement('div');
+        actions.className='menu-card-actions';
+        const downloadBtn=document.createElement('button');
+        downloadBtn.type='button';
+        downloadBtn.textContent='Скачать';
+        downloadBtn.addEventListener('click',()=>downloadOriginal(item,section));
+        actions.appendChild(downloadBtn);
+        if(item.derivedPdfUrl){
+          const openBtn=document.createElement('button');
+          openBtn.type='button';
+          openBtn.textContent='Открыть PDF';
+          openBtn.addEventListener('click',()=>openFile({...item,mime:'application/pdf',url:item.derivedPdfUrl},section));
+          actions.appendChild(openBtn);
+        } else {
+          const openBtn=document.createElement('button');
+          openBtn.type='button';
+          openBtn.textContent='Открыть';
+          openBtn.addEventListener('click',()=>openFile(item,section));
+          actions.appendChild(openBtn);
+        }
+        card.appendChild(actions);
+        list.appendChild(card);
+      });
+    }
+    setupLoadMore('documentsMore',hasMore,()=>loadSectionData(section,false));
+  }
+
+  function renderPhotos(section,allItems,newItems,reset,hasMore){
+    const grid=document.getElementById('photosGrid');
+    if(!grid) return;
+    if(reset){ grid.innerHTML=''; }
+    const toRender=reset?allItems:newItems;
+    if(!allItems.length){
+      grid.innerHTML='<div class="menu-empty" style="grid-column:1/-1">Нет фотографий</div>';
+    } else {
+      toRender.forEach(item=>{
+        const img=document.createElement('img');
+        img.className='menu-thumb';
+        img.src=item.thumbUrl||item.url;
+        img.alt=item.title||'';
+        img.addEventListener('click',()=>openFile(item,section));
+        grid.appendChild(img);
+      });
+    }
+    setupLoadMore('photosMore',hasMore,()=>loadSectionData(section,false));
+  }
+
+  function renderContacts(){
+    const card=document.getElementById('contactsContent');
+    if(!card) return;
+    const contacts=storage.loadContacts();
+    const parts=[];
+    if(contacts.phone){ parts.push(`<div><b>Телефон:</b> <a href="tel:${contacts.phone.replace(/\s+/g,'')}">${contacts.phone}</a></div>`); }
+    if(contacts.email){ parts.push(`<div><b>E-mail:</b> <a href="mailto:${contacts.email}">${contacts.email}</a></div>`); }
+    if(contacts.site){ parts.push(`<div><b>Сайт:</b> <a href="${contacts.site}" target="_blank">${contacts.site}</a></div>`); }
+    if(contacts.address){ parts.push(`<div>${contacts.address}</div>`); }
+    card.innerHTML = parts.length?parts.join('<div class="sep" style="margin:10px 0"></div>'):'<div class="menu-empty">Контакты не заполнены</div>';
+  }
+
+  function setupLoadMore(buttonId,hasMore,handler){
+    const btn=document.getElementById(buttonId);
+    if(!btn) return;
+    if(hasMore){
+      btn.classList.remove('hidden');
+      btn.onclick=handler;
+    } else {
+      btn.classList.add('hidden');
+      btn.onclick=null;
+    }
+  }
+
+  function openFile(item,section){
+    const payload={
+      sectionId:section.id,
+      fileId:item.id,
+      mime:item.mime||'application/octet-stream',
+      url:item.url,
+      derivedPdfUrl:item.derivedPdfUrl||null,
+      title:item.title||'',
+      version:item.version||1
+    };
+    if(section.type==='photos'){
+      openLightbox(item.url);
+      return;
+    }
+    if(window.Native?.files?.open){
+      try{ window.Native.files.open(JSON.stringify(payload)); return; }catch(e){ console.warn('Native.files.open',e); }
+    }
+    window.open(item.url,'_blank');
+  }
+
+  function downloadOriginal(item,section){
+    if(window.Native?.files?.open){
+      try{
+        const payload=Object.assign({}, item, {sectionId:section.id});
+        window.Native.files.open(JSON.stringify(payload));
+        return;
+      }catch(e){ console.warn('downloadOriginal',e); }
+    }
+    const link=document.createElement('a');
+    link.href=item.url;
+    link.download=item.title||'document';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  async function ensureAdminAccess(){
+    if(state.adminUnlocked) return true;
+    const pin=(cfg.admin?.pin||'').toString();
+    if(!pin){ state.adminUnlocked=true; return true; }
+    if(window.Native?.auth?.login){
+      const attempt=prompt('Введите PIN для админки:');
+      if(attempt==null) return false;
+      return window.Native.auth.login(attempt);
+    }
+    const attempt=prompt('Введите PIN для админки:');
+    if(attempt==null) return false;
+    if(attempt===pin){ state.adminUnlocked=true; return true; }
+    alert('Неверный PIN');
+    return false;
+  }
+
+  function renderAdminSections(){
+    const container=document.getElementById('adminSections');
+    container.innerHTML='';
+    if(!state.sections.length){
+      container.innerHTML='<div class="menu-admin-empty">Нет разделов</div>';
+      return;
+    }
+    state.sections.forEach(section=>{
+      const row=document.createElement('div');
+      row.className='menu-admin-row';
+      row.dataset.id=section.id;
+      row.innerHTML=`
+        <input type="text" value="${section.title}" data-field="title">
+        <select data-field="type">
+          <option value="literature" ${section.type==='literature'?'selected':''}>Литература</option>
+          <option value="documents" ${section.type==='documents'?'selected':''}>Документы</option>
+          <option value="photos" ${section.type==='photos'?'selected':''}>Фото</option>
+          <option value="contacts" ${section.type==='contacts'?'selected':''}>Контакты</option>
+        </select>
+        <input type="number" value="${section.order||0}" data-field="order">
+        <div style="display:flex;align-items:center;gap:8px">
+          <label class="small"><input type="checkbox" data-field="visible" ${section.visible!==false?'checked':''}> Видно</label>
+          <button type="button" data-action="delete" class="btn ghost" style="padding:6px 10px">✕</button>
+        </div>`;
+      row.addEventListener('input',()=>syncAdminRow(row));
+      row.querySelector('[data-action="delete"]').addEventListener('click',()=>removeSection(section.id));
+      container.appendChild(row);
+    });
+  }
+
+  function syncAdminRow(row){
+    const id=row.dataset.id;
+    const target=state.sections.find(s=>s.id===id);
+    if(!target) return;
+    target.title=row.querySelector('[data-field="title"]').value;
+    target.type=row.querySelector('[data-field="type"]').value;
+    target.order=parseInt(row.querySelector('[data-field="order"]').value||'0',10);
+    target.visible=row.querySelector('[data-field="visible"]').checked;
+  }
+
+  function removeSection(id){
+    if(!confirm('Удалить раздел?')) return;
+    state.sections=state.sections.filter(s=>s.id!==id);
+    storage.saveSections(state.sections);
+    renderAdminSections();
+    renderMenu(state.sections);
+  }
+
+  function addSection(){
+    const id=`section-${Date.now()}`;
+    const section={id,title:'Новый раздел',type:'literature',order:(state.sections.length+1),visible:true,updatedAt:Date.now()};
+    state.sections.push(section);
+    renderAdminSections();
+  }
+
+  function saveSections(){
+    repo.sections.save(state.sections).then(()=>{
+      alert('Секции сохранены (локально).');
+      renderMenu(state.sections);
+    });
+  }
+
+  function publishSections(){
+    const now=Date.now();
+    state.sections.forEach(s=>{s.updatedAt=now;});
+    storage.saveSections(state.sections);
+    alert('Опубликовано (локально).');
+    renderMenu(state.sections);
+  }
+
+  function populateContactsAdmin(){
+    const contacts=storage.loadContacts();
+    document.getElementById('adminContactPhone').value=contacts.phone||'';
+    document.getElementById('adminContactEmail').value=contacts.email||'';
+    document.getElementById('adminContactSite').value=contacts.site||'';
+    document.getElementById('adminContactAddress').value=contacts.address||'';
+  }
+
+  function saveContacts(){
+    const data={
+      phone:document.getElementById('adminContactPhone').value,
+      email:document.getElementById('adminContactEmail').value,
+      site:document.getElementById('adminContactSite').value,
+      address:document.getElementById('adminContactAddress').value
+    };
+    storage.saveContacts(data);
+    alert('Контакты сохранены (локально).');
+    if(state.activeId===viewMap.contacts){ renderContacts(); }
+  }
+
+  function logAdmin(message){
+    const textarea=document.getElementById('adminFileLog');
+    textarea.value=`${new Date().toLocaleString('ru-RU')} — ${message}\n`+textarea.value;
+  }
+
+  function handleUploadClick(){
+    const title=document.getElementById('adminFileTitle').value.trim();
+    const summary=document.getElementById('adminFileSummary').value.trim();
+    const sectionId=document.getElementById('adminFileSection').value.trim();
+    const accept=document.getElementById('adminFileAccept').value.trim();
+    if(!title||!sectionId){
+      alert('Укажите название и раздел.');
+      return;
+    }
+    if(window.Native?.admin?.upload){
+      try{
+        window.Native.admin.upload(sectionId,title,summary,accept);
+        logAdmin('Запрос на загрузку отправлен в нативный слой.');
+      }catch(e){
+        logAdmin('Не удалось вызвать Native.admin.upload: '+e.message);
+      }
+      return;
+    }
+    const fileInput=document.getElementById('adminFileInput');
+    const file=fileInput.files?.[0];
+    if(!file){
+      alert('Выберите файл.');
+      return;
+    }
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const id=`file-${Date.now()}`;
+      const mime=file.type||'application/octet-stream';
+      const items=storage.loadFiles(sectionId);
+      const entry={id,title,summary,mime,url:reader.result,version:1};
+      items.unshift(entry);
+      storage.saveFiles(sectionId,items);
+      logAdmin('Файл сохранён локально.');
+      fileInput.value='';
+      const section=state.sections.find(s=>s.id===sectionId);
+      if(section){
+        state.cursors[sectionId]={items:items.slice(0,cfg.pagination.pageSize),nextCursor:null};
+        renderSectionContent(section,items,items,true,false);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  window.__nativeUploadCompleted=function(payload){
+    try{
+      const data=typeof payload==='string'?JSON.parse(payload):payload;
+      const items=storage.loadFiles(data.sectionId);
+      items.unshift({
+        id:data.id||`file-${Date.now()}`,
+        title:data.title,
+        summary:data.summary,
+        mime:data.mime,
+        url=data.url,
+        version:data.version||1,
+        derivedPdfUrl:data.derivedPdfUrl||null,
+        thumbUrl:data.thumbUrl||null
+      });
+      storage.saveFiles(data.sectionId,items);
+      logAdmin('Файл загружен через нативный слой.');
+      const section=state.sections.find(s=>s.id===data.sectionId);
+      if(section){
+        state.cursors[data.sectionId]={items:items.slice(0,cfg.pagination.pageSize),nextCursor:null};
+        renderSectionContent(section,items,items,true,false);
+      }
+    }catch(e){
+      console.warn('native upload parse',e);
+    }
+  };
+
+  function applyHash(){
+    if(location.hash==='#/admin'){
+      ensureAdminAccess().then(ok=>{
+        if(ok){
+          state.adminUnlocked=true;
+          showView(viewMap.admin);
+          closeDrawer();
+        }
+      });
+    }
+  }
+
+  window.addEventListener('hashchange',applyHash);
+
+  document.getElementById('adminAddSection')?.addEventListener('click',addSection);
+  document.getElementById('adminSaveSections')?.addEventListener('click',saveSections);
+  document.getElementById('adminPublishSections')?.addEventListener('click',publishSections);
+  document.getElementById('adminUploadFile')?.addEventListener('click',handleUploadClick);
+  document.getElementById('adminSaveContacts')?.addEventListener('click',saveContacts);
+
+  function bootstrap(){
+    repo.sections.list().then(list=>{
+      state.sections=list;
+      renderMenu(state.sections);
+      renderAdminSections();
+      populateContactsAdmin();
+      renderContacts();
+      applyHash();
+    });
+  }
+
+  const adminBadge=document.getElementById('adminOpen');
+  if(adminBadge){
+    adminBadge.onclick=null;
+    adminBadge.addEventListener('click',ev=>{
+      ev.preventDefault();
+      location.hash='#/admin';
+      applyHash();
+    });
+  }
+
+  bootstrap();
 })();
 </script>
 </body>

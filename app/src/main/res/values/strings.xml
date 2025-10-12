@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">NSPCC Calculator</string>
+    <string name="native_file_picker_title">Выбор файла</string>
+    <string name="native_pdf_error">Не удалось открыть PDF</string>
+    <string name="native_image_error">Не удалось открыть изображение</string>
+    <string name="native_image_viewer_content_description">Просмотр изображения</string>
+</resources>
