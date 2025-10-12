@@ -14,6 +14,8 @@
     appId: "YOUR_APP_ID"
   };
   window.cfg.pagination = window.cfg.pagination || { pageSize: 6 };
+  window.cfg.files = window.cfg.files || { maxSizeMb: 20 };
+  window.cfg.admin = window.cfg.admin || { email: "naucards@yandex.ru" };
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A2512'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-size='30' fill='%23E6C266'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
@@ -33,14 +35,77 @@ body{margin:0;background:radial-gradient(1200px 1200px at 20% 10%, #123923 0%, #
 .modal{width:min(980px,100%);background:rgba(9,26,16,.80);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0008;backdrop-filter:saturate(120%) blur(8px);-webkit-backdrop-filter:saturate(120%) blur(8px);position:relative}
 .modal .x{position:absolute;top:8px;right:8px;background:transparent;border:none;color:#f3f6f4;font-size:18px;cursor:pointer;padding:6px;line-height:1;border-radius:10px}
 .modal .x:hover{background:rgba(255,255,255,.08)}
-/* админ-модалка компактная + скролл внутри */
-.admin-modal{max-height:86vh;overflow:auto;padding:8px 12px}
-.admin-sticky{position:sticky;top:0;z-index:1;background:linear-gradient(180deg, rgba(9,26,16,.95), rgba(9,26,16,.85));padding:8px 4px 10px;margin:-8px -12px 8px -12px;border-bottom:1px solid rgba(255,255,255,.08)}
-.admin-modal h3{margin:0 0 6px;font-size:18px}
-.admin-modal .small{font-size:12px}
-.admin-modal .row{gap:8px}
-.admin-modal input, .admin-modal select{padding:8px 10px;font-size:14px;border-radius:10px}
-.admin-modal .actions{position:sticky;bottom:0;background:linear-gradient(0deg, rgba(9,26,16,.95), rgba(9,26,16,.60));padding:8px 0 0;margin-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+/* админ-панель */
+#adminView{position:relative;z-index:1;max-width:1120px;margin:32px auto 96px;padding:0 16px 120px;color:#102718;font-family:"Inter",system-ui,sans-serif;display:none}
+#adminView[hidden]{display:none!important}
+.admin-shell{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(233,243,236,.96));border:1px solid rgba(15,50,28,.12);border-radius:18px;padding:24px 22px 28px;box-shadow:0 28px 60px rgba(6,14,10,.38);color:#0f2315}
+.admin-header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.admin-auth{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin-status{font-size:13px;color:#3a5142}
+.admin-login-card{max-width:420px;margin:0 auto;padding:28px 26px;border:1px solid rgba(15,50,28,.15);border-radius:16px;background:rgba(244,250,245,.96);box-shadow:0 16px 40px rgba(6,14,10,.18);display:grid;gap:14px}
+.admin-login-card h3{margin:0;font-size:20px}
+.admin-fieldset{display:grid;gap:12px;margin-bottom:18px}
+.admin-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.admin-tab-btn{padding:10px 16px;border-radius:999px;border:1px solid rgba(15,50,28,.18);background:rgba(233,244,236,.85);cursor:pointer;font-weight:600;font-size:14px;color:#0f2315;transition:.15s}
+.admin-tab-btn:hover{background:rgba(214,236,222,.95)}
+.admin-tab-btn.active{background:#0f2315;color:#ecf6ef;border-color:#0f2315;box-shadow:0 10px 24px rgba(4,20,11,.35)}
+.admin-tab-panel{display:none;gap:14px}
+.admin-tab-panel.active{display:grid}
+.admin-section-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px}
+.admin-section-head h4{margin:0;font-size:18px}
+.admin-btn{border:none;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;transition:.16s;background:#0f2315;color:#ecf6ef;box-shadow:0 10px 24px rgba(4,20,11,.25)}
+.admin-btn:hover{filter:brightness(1.08)}
+.admin-btn.secondary{background:rgba(233,244,236,.92);color:#102718;border:1px solid rgba(15,50,28,.18);box-shadow:none}
+.admin-btn.secondary:hover{background:rgba(215,236,223,.98)}
+.admin-btn.ghost{background:transparent;border:1px dashed rgba(15,50,28,.25);color:#0f2315;box-shadow:none}
+.admin-btn.small{padding:7px 12px;font-size:13px}
+.admin-grid{display:grid;gap:12px}
+.admin-grid.two{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.admin-grid.three{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+#adminView input[type=text],
+#adminView input[type=email],
+#adminView input[type=password],
+#adminView input[type=number],
+#adminView textarea,
+#adminView select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(15,50,28,.18);background:rgba(255,255,255,.96);color:#0f2315;font-size:15px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 2px rgba(10,40,22,.1)}
+#adminView textarea{min-height:90px}
+#adminView input[type=file]{font-size:14px;color:#0f2315}
+.admin-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.admin-menu-item{display:grid;gap:10px;padding:14px;border:1px solid rgba(15,50,28,.14);border-radius:14px;background:rgba(247,250,248,.96);box-shadow:0 10px 28px rgba(6,18,11,.12)}
+.admin-menu-item.dragging{opacity:.6}
+.admin-menu-head{display:flex;align-items:center;gap:12px}
+.admin-handle{cursor:grab;font-size:18px;color:#5a7261;padding:4px 8px;border-radius:10px;background:rgba(15,50,28,.08)}
+.admin-handle:active{cursor:grabbing}
+.admin-item-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-item{display:grid;gap:10px;padding:14px;border:1px solid rgba(15,50,28,.12);border-radius:14px;background:rgba(247,250,248,.94);box-shadow:0 14px 32px rgba(6,18,11,.18)}
+.admin-item header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.admin-item footer{display:flex;gap:8px;flex-wrap:wrap}
+.admin-item img{max-width:200px;border-radius:10px;object-fit:cover}
+.admin-photo-thumb{width:180px;height:135px;object-fit:cover;border-radius:12px;border:1px solid rgba(15,50,28,.12);box-shadow:0 8px 22px rgba(6,18,11,.18)}
+.admin-empty{padding:18px;border:1px dashed rgba(15,50,28,.25);border-radius:12px;color:#4c6756;background:rgba(244,250,245,.72);text-align:center}
+.admin-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,120%);background:#0f2315;color:#ecf6ef;padding:12px 18px;border-radius:999px;box-shadow:0 22px 48px rgba(6,14,10,.45);opacity:0;transition:transform .25s ease,opacity .25s ease;z-index:100}
+.admin-toast.show{transform:translate(-50%,0);opacity:1}
+.admin-toast[data-variant="error"]{background:#b71c1c;color:#fff}
+.admin-toast[data-variant="success"]{background:#1b6b32;color:#ecf6ef}
+.admin-status-box{padding:12px;border-radius:12px;background:rgba(15,50,28,.06);border:1px solid rgba(15,50,28,.12);font-size:14px;color:#3d5746}
+.admin-repeater{display:grid;gap:8px}
+.admin-repeater-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.admin-repeat-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(140px,2fr) auto;gap:8px;align-items:center}
+.admin-repeat-row input{width:100%}
+.admin-repeat-row button{border:none;background:transparent;color:#b71c1c;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.admin-repeat-row button:hover{background:rgba(183,28,28,.12)}
+.admin-hours{min-height:120px}
+.admin-error{color:#b71c1c;font-size:13px}
+.admin-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.admin-thumb{width:160px;height:120px;object-fit:cover;border-radius:12px;border:1px solid rgba(15,50,28,.12)}
+.admin-muted{color:#67826f;font-size:13px}
+.admin-divider{height:1px;background:rgba(15,50,28,.12);margin:8px 0}
+.admin-loader{font-size:14px;color:#4c6756}
+@media(max-width:640px){
+  .admin-shell{padding:20px 16px}
+  .admin-repeat-row{grid-template-columns:1fr 1fr auto}
+  .admin-item header{flex-direction:column;align-items:flex-start}
+}
 /* === остальной UI === */
 .sticky-bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45)), rgba(7,26,16,.55);border-top:1px solid rgba(255,255,255,.10);padding:10px 12px;z-index:5;backdrop-filter:saturate(120%) blur(6px);-webkit-backdrop-filter:saturate(120%) blur(6px)}
 .sticky-inner{max-width:1100px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -470,103 +535,206 @@ textarea{min-height:90px;resize:vertical}
   </div>
 </div>
 
-<!-- Админ -->
-<div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-  <div class="modal admin-modal" role="document">
-    <div class="admin-sticky">
-      <button class="x" id="adminCloseX" aria-label="Закрыть админ-панель">✕</button>
-      <h3>Админ-панель</h3>
-      <div class="small">Пароль: 09090909 • настройки сохраняются локально</div>
+<div id="adminView" hidden>
+  <div class="admin-shell">
+    <div class="admin-header">
+      <div>
+        <h2 style="margin:0">Админ-панель</h2>
+        <div id="adminStatusLine" class="admin-status">Авторизация не выполнена</div>
+      </div>
+      <div class="admin-auth">
+        <button type="button" class="admin-btn secondary small" id="adminBack">← К клиенту</button>
+        <button type="button" class="admin-btn secondary small" id="adminLogout" hidden>Выйти</button>
+      </div>
     </div>
-
-    <div class="row two">
-      <div><label>База TAROT (USD @500)</label><input id="base_tarot" type="number" step="0.01"></div>
-      <div><label>База POKER (USD @500)</label><input id="base_poker" type="number" step="0.01"></div>
-      <div><label>База BRIDGE (USD @500)</label><input id="base_bridge" type="number" step="0.01"></div>
-      <div><label>База MINI/МАК (USD @500)</label><input id="base_mak" type="number" step="0.01"></div>
-    </div>
-
-    <h3 style="margin:10px 0 6px">Проценты надбавок / скидок</h3>
-    <div class="row two">
-      <div><label>📦 Без коробки к lid-bottom, %</label><input id="pct_box_nobox" type="number" step="0.1"></div>
-      <div><label>📦 Стандартная к lid-bottom, %</label><input id="pct_box_standard" type="number" step="0.1"></div>
-      <div><label>📦 Магнитная к lid-bottom, %</label><input id="pct_box_magnet" type="number" step="0.1"></div>
-      <div><label>📦 Выдвижная к lid-bottom, %</label><input id="pct_box_sliding" type="number" step="0.1"></div>
-      <div><label>📄 350–400 к 300–350, %</label><input id="pct_paper_350_400" type="number" step="0.1"></div>
-      <div><label>📄 250–300 к 300–350, %</label><input id="pct_paper_250_300" type="number" step="0.1"></div>
-      <div><label>🎨 Глянец к мату, %</label><input id="pct_gloss" type="number" step="0.1"></div>
-      <div><label>🎨 Linen к мату, %</label><input id="pct_linen" type="number" step="0.1"></div>
-      <div><label>💎 Золотой срез, %</label><input id="pct_edge_gold" type="number" step="0.1"></div>
-      <div><label>⬛ Чёрный срез, %</label><input id="pct_edge_black" type="number" step="0.1"></div>
-      <div><label>🥈 Серебряный, %</label><input id="pct_edge_silver" type="number" step="0.1"></div>
-      <div><label>✨ Металлик, %</label><input id="pct_edge_metallic" type="number" step="0.1"></div>
-      <div><label>🌈 Ирис, %</label><input id="pct_edge_iris" type="number" step="0.1"></div>
-      <div><label>🟡 Жёлтая коробка, %</label><input id="pct_yellow" type="number" step="0.1"></div>
-      <div><label>🖨 CMYK-6 к CMYK-4, %</label><input id="pct_cmyk6" type="number" step="0.1"></div>
-      <div><label>📘 Инструкция — лист, %</label><input id="pct_instr_leaf" type="number" step="0.1"></div>
-      <div><label>📕 Инструкция — ~96 стр., %</label><input id="pct_instr_96" type="number" step="0.1"></div>
-      <div><label>📙 Инструкция — 180–200 стр., %</label><input id="pct_instr_200" type="number" step="0.1"></div>
-    </div>
-
-    <h3 style="margin:10px 0 6px">Кривые тиража (скидка от 500 → 4000)</h3>
-    <div class="row two">
-      <div><label>Крышка-дно, 300–350, %</label><input id="run_lid_300_350" type="number" step="0.1"></div>
-      <div><label>Стандартная, 300–350, %</label><input id="run_standard_300_350" type="number" step="0.1"></div>
-      <div><label>Магнитная, 300–350, %</label><input id="run_magnet_300_350" type="number" step="0.1"></div>
-      <div><label>Крышка-дно, 350–400, %</label><input id="run_lid_350_400" type="number" step="0.1"></div>
-      <div><label>Дефолт, %</label><input id="run_default" type="number" step="0.1"></div>
-    </div>
-    <div class="row two">
-      <div><label>5000 vs 4000, %</label><input id="run_5000_vs_4000" type="number" step="0.1"></div>
-      <div><label>10000 vs 4000, %</label><input id="run_10000_vs_4000" type="number" step="0.1"></div>
-      <div><label>15000 vs 4000, %</label><input id="run_15000_vs_4000" type="number" step="0.1"></div>
-    </div>
-
-    <h3 style="margin:10px 0 6px">Разовые расходы</h3>
-    <div class="row two">
-      <div><label>Новый штамп/матрица (USD)</label><input id="fee_mold" type="number" step="1"></div>
-      <div><label>Тиснение коробки фикс (USD)</label><input id="fee_box_emboss" type="number" step="1"></div>
-      <div><label>Фольга коробки фикс (USD)</label><input id="fee_box_foil" type="number" step="1"></div>
-      <div><label>Комбо emboss+foil ≤1000 (USD)</label><input id="fee_box_combo" type="number" step="1"></div>
-      <div><label>Эмбосс карты $/кол</label><input id="fee_cards_emboss_perdeck" type="number" step="0.01"></div>
-    </div>
-
-    <h3 style="margin:10px 0 6px">Логистика</h3>
-    <div class="row two">
-      <div><label>Логистика, ₽ за кг</label><input id="cfg_fx_logistics_rate_rub_per_kg" type="number" step="1"></div>
-      <div><label>Объёмный фактор, кг/м³</label><input id="cfg_logistics_volumetric_factor_kg_per_m3" type="number" step="1"></div>
-      <div><label>Режим расчёта</label><select id="cfg_logistics_mode"><option value="by_dim_factor">По объёмному весу</option><option value="by_m3_rate">По ставке за м³</option></select></div>
-      <div><label>Логистика, ₽ за м³</label><input id="cfg_fx_logistics_rate_rub_per_m3" type="number" step="1"></div>
-    </div>
-
-    <h3 style="margin:10px 0 6px">Материал и толщина</h3>
-    <div class="row two">
-      <div><label>Бумага 250–300, г/м²</label><input id="cfg_paper_gsm_250_300" type="number" step="1"></div>
-      <div><label>Бумага 300–350, г/м²</label><input id="cfg_paper_gsm_300_350" type="number" step="1"></div>
-      <div><label>Бумага 350–400, г/м²</label><input id="cfg_paper_gsm_350_400" type="number" step="1"></div>
-      <div><label>Толщина 250–300, мм</label><input id="cfg_thickness_250_300" type="number" step="0.01"></div>
-      <div><label>Толщина 300–350, мм</label><input id="cfg_thickness_300_350" type="number" step="0.01"></div>
-      <div><label>Толщина 350–400, мм</label><input id="cfg_thickness_350_400" type="number" step="0.01"></div>
-    </div>
-
-    <h3 style="margin:10px 0 6px">Жёлтая коробка (дополнительно)</h3>
-    <div class="row two">
-      <div><label>Доп. вес, г</label><input id="cfg_yellow_box_add_weight_g" type="number" step="1"></div>
-      <div><label>Ширина +, мм</label><input id="cfg_yellow_box_add_outer_mm_w" type="number" step="1"></div>
-      <div><label>Высота +, мм</label><input id="cfg_yellow_box_add_outer_mm_h" type="number" step="1"></div>
-      <div><label>Глубина +, мм</label><input id="cfg_yellow_box_add_outer_mm_d" type="number" step="1"></div>
-    </div>
-
-    <div class="actions">
-      <button id="adminSave" class="btn" data-link>Сохранить</button>
-      <button id="adminReset" class="btn secondary" data-link>Сбросить</button>
-      <button id="adminClose" class="btn ghost" data-link>Закрыть</button>
-      <span id="adminStatus" class="small"></span>
-    </div>
+    <div id="adminNotice" class="admin-status-box hidden"></div>
+    <section id="adminLoginSection">
+      <div class="admin-login-card">
+        <h3>Вход администратора</h3>
+        <form id="adminLoginForm">
+          <div class="admin-fieldset">
+            <label>Email
+              <input type="email" id="adminLoginEmail" autocomplete="username" required>
+            </label>
+            <label>Пароль
+              <input type="password" id="adminLoginPassword" autocomplete="current-password" placeholder="Введите пароль" required>
+            </label>
+          </div>
+          <button type="submit" class="admin-btn">Войти</button>
+        </form>
+        <div class="admin-muted">Пароль хранится только в Firebase Authentication. Введите его вручную при каждом входе.</div>
+      </div>
+    </section>
+    <section id="adminPanel" class="hidden">
+      <nav class="admin-tabs" aria-label="Разделы админ-панели">
+        <button type="button" class="admin-tab-btn active" data-tab-target="menu">Меню</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="literature">Литература</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="documents">Документы</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="photos">Фото</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="contacts">Контакты</button>
+        <button type="button" class="admin-tab-btn" data-tab-target="publish">Публикация</button>
+      </nav>
+      <div id="adminLoading" class="admin-loader hidden">Загрузка данных…</div>
+      <div class="admin-tab-panel active" data-tab-panel="menu">
+        <div class="admin-section-head">
+          <h4>Меню разделов</h4>
+          <div class="admin-inline">
+            <button type="button" class="admin-btn secondary small" id="adminMenuRefresh">Обновить</button>
+            <span class="admin-muted">Перетащите элементы для сортировки</span>
+          </div>
+        </div>
+        <form id="adminMenuCreate" class="admin-grid two">
+          <label>Название*
+            <input type="text" id="adminMenuNewTitle" maxlength="80" required>
+          </label>
+          <label>Тип*
+            <select id="adminMenuNewType" required>
+              <option value="literature">Литература</option>
+              <option value="documents">Документы</option>
+              <option value="photos">Фото</option>
+              <option value="contacts">Контакты</option>
+            </select>
+          </label>
+          <label class="admin-inline" style="margin-top:8px"><input type="checkbox" id="adminMenuNewVisible" checked> Видимая секция</label>
+          <div style="align-self:end"><button type="submit" class="admin-btn small">Создать</button></div>
+        </form>
+        <ul id="adminMenuList" class="admin-list"></ul>
+      </div>
+      <div class="admin-tab-panel" data-tab-panel="literature">
+        <div class="admin-section-head">
+          <h4>Литература</h4>
+          <button type="button" class="admin-btn secondary small" id="adminLiteratureRefresh">Обновить</button>
+        </div>
+        <form id="adminLiteratureForm" class="admin-grid">
+          <div class="admin-grid two">
+            <label>Название*
+              <input type="text" id="adminLiteratureTitle" maxlength="80" required>
+            </label>
+            <label>Краткое описание
+              <textarea id="adminLiteratureSummary" maxlength="300"></textarea>
+            </label>
+            <label>Файл (PDF)*
+              <input type="file" id="adminLiteratureFile" accept="application/pdf" required>
+            </label>
+          </div>
+          <button type="submit" class="admin-btn small">Загрузить</button>
+        </form>
+        <div id="adminLiteratureList" class="admin-grid"></div>
+      </div>
+      <div class="admin-tab-panel" data-tab-panel="documents">
+        <div class="admin-section-head">
+          <h4>Документы</h4>
+          <button type="button" class="admin-btn secondary small" id="adminDocumentsRefresh">Обновить</button>
+        </div>
+        <form id="adminDocumentsForm" class="admin-grid">
+          <div class="admin-grid two">
+            <label>Название*
+              <input type="text" id="adminDocumentsTitle" maxlength="80" required>
+            </label>
+            <label>Описание
+              <textarea id="adminDocumentsSummary" maxlength="300"></textarea>
+            </label>
+            <label>Файл (DOC/DOCX)*
+              <input type="file" id="adminDocumentsFile" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+            </label>
+          </div>
+          <button type="submit" class="admin-btn small">Загрузить</button>
+        </form>
+        <div id="adminDocumentsList" class="admin-grid"></div>
+      </div>
+      <div class="admin-tab-panel" data-tab-panel="photos">
+        <div class="admin-section-head">
+          <h4>Фото</h4>
+          <button type="button" class="admin-btn secondary small" id="adminPhotosRefresh">Обновить</button>
+        </div>
+        <form id="adminPhotosForm" class="admin-grid">
+          <div class="admin-grid two">
+            <label>Название*
+              <input type="text" id="adminPhotosTitle" maxlength="80" required>
+            </label>
+            <label>Описание
+              <textarea id="adminPhotosSummary" maxlength="300"></textarea>
+            </label>
+            <label>Файл (PNG/JPEG)*
+              <input type="file" id="adminPhotosFile" accept="image/png,image/jpeg" required>
+            </label>
+          </div>
+          <button type="submit" class="admin-btn small">Загрузить</button>
+        </form>
+        <div id="adminPhotosList" class="admin-grid"></div>
+      </div>
+      <div class="admin-tab-panel" data-tab-panel="contacts">
+        <div class="admin-section-head">
+          <h4>Контакты</h4>
+          <button type="button" class="admin-btn secondary small" id="adminContactsRefresh">Обновить</button>
+        </div>
+        <form id="adminContactsForm" class="admin-grid">
+          <div class="admin-grid two">
+            <label>Компания
+              <input type="text" id="adminContactsCompany" maxlength="120">
+            </label>
+            <label>Адрес
+              <textarea id="adminContactsAddress" maxlength="300"></textarea>
+            </label>
+          </div>
+          <div class="admin-repeater" data-repeater="phones">
+            <div class="admin-repeater-head">
+              <span>Телефоны</span>
+              <button type="button" class="admin-btn ghost small" data-repeater-add="phones">Добавить телефон</button>
+            </div>
+            <div class="admin-repeat-body" id="adminPhonesBody"></div>
+          </div>
+          <div class="admin-repeater" data-repeater="emails">
+            <div class="admin-repeater-head">
+              <span>Email</span>
+              <button type="button" class="admin-btn ghost small" data-repeater-add="emails">Добавить email</button>
+            </div>
+            <div class="admin-repeat-body" id="adminEmailsBody"></div>
+          </div>
+          <div class="admin-repeater" data-repeater="websites">
+            <div class="admin-repeater-head">
+              <span>Сайты</span>
+              <button type="button" class="admin-btn ghost small" data-repeater-add="websites">Добавить сайт</button>
+            </div>
+            <div class="admin-repeat-body" id="adminWebsitesBody"></div>
+          </div>
+          <div class="admin-repeater" data-repeater="messengers">
+            <div class="admin-repeater-head">
+              <span>Мессенджеры</span>
+              <button type="button" class="admin-btn ghost small" data-repeater-add="messengers">Добавить ссылку</button>
+            </div>
+            <div class="admin-repeat-body" id="adminMessengersBody"></div>
+          </div>
+          <label>График работы (каждая строка — отдельный пункт)
+            <textarea id="adminContactsHours" class="admin-hours"></textarea>
+          </label>
+          <div class="admin-grid two">
+            <label>Метка на карте
+              <input type="text" id="adminContactsMapLabel" maxlength="120">
+            </label>
+            <label>Ссылка на карту
+              <input type="text" id="adminContactsMapUrl" maxlength="400">
+            </label>
+          </div>
+          <div class="admin-item-actions">
+            <button type="submit" class="admin-btn small">Сохранить контакты</button>
+            <span class="admin-muted" id="adminContactsHint">Изменения сохраняются в Firestore</span>
+          </div>
+        </form>
+      </div>
+      <div class="admin-tab-panel" data-tab-panel="publish">
+        <div class="admin-section-head">
+          <h4>Публикация</h4>
+        </div>
+        <div class="admin-status-box" id="adminPublishStatus">Изменений нет.</div>
+        <div class="admin-item-actions" style="margin-top:10px">
+          <button type="button" class="admin-btn" id="adminPublishBtn">Опубликовать</button>
+        </div>
+      </div>
+    </section>
   </div>
-  </div>
-
 </div>
+<div id="adminToast" class="admin-toast" role="status" aria-live="polite"></div>
 
   <section id="view-literature" hidden>
     <h2>Литература</h2>
@@ -668,7 +836,7 @@ function enableDismiss(backdrop, closeSelectors){
 
 /* ==================== КАЛЬКУЛЯТОР ==================== */
 (function(){
-  const MARGIN=0.30, TELEGRAM_USERNAME='Naunemo', WHATSAPP_PHONE='79930221111', ADMIN_PWD='09090909';
+  const MARGIN=0.30, TELEGRAM_USERNAME='Naunemo', WHATSAPP_PHONE='79930221111';
   const $=id=>document.getElementById(id), qsa=(s,r=document)=>Array.from(r.querySelectorAll(s));
   const fmtRUB=x=>`${Math.round(x).toLocaleString('ru-RU')} ₽`;
   const isMobile=()=>/Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent);
@@ -765,123 +933,10 @@ function enableDismiss(backdrop, closeSelectors){
   };
   const setCfg=cfg=>localStorage.setItem('cfg_calc_master', JSON.stringify(cfg));
 
-  function openAdminModal(){ adminLoad(); showModal(document.getElementById('adminModal')); }
-  function checkAdmin(raw){ return (raw??'').toString().trim() === '09090909'; }
-  document.getElementById('adminOpen').onclick=()=>{
-    if(sessionStorage.getItem('admin_ok')==='1'){ openAdminModal(); return; }
-    const p=(prompt('Введите пароль администратора:')||'').trim();
-    if(checkAdmin(p)){ sessionStorage.setItem('admin_ok','1'); openAdminModal(); } else if(p){ alert('Неверный пароль'); }
-  };
-
-  const adminFields=[
-    {id:'base_tarot',path:'base_tarot',type:'number'},
-    {id:'base_poker',path:'base_poker',type:'number'},
-    {id:'base_bridge',path:'base_bridge',type:'number'},
-    {id:'base_mak',path:'base_mak',type:'number'},
-    {id:'pct_box_nobox',path:'pct_box_nobox',type:'number'},
-    {id:'pct_box_standard',path:'pct_box_standard',type:'number'},
-    {id:'pct_box_magnet',path:'pct_box_magnet',type:'number'},
-    {id:'pct_box_sliding',path:'pct_box_sliding',type:'number'},
-    {id:'pct_paper_350_400',path:'pct_paper_350_400',type:'number'},
-    {id:'pct_paper_250_300',path:'pct_paper_250_300',type:'number'},
-    {id:'pct_gloss',path:'pct_gloss',type:'number'},
-    {id:'pct_linen',path:'pct_linen',type:'number'},
-    {id:'pct_edge_gold',path:'pct_edge_gold',type:'number'},
-    {id:'pct_edge_black',path:'pct_edge_black',type:'number'},
-    {id:'pct_edge_silver',path:'pct_edge_silver',type:'number'},
-    {id:'pct_edge_metallic',path:'pct_edge_metallic',type:'number'},
-    {id:'pct_edge_iris',path:'pct_edge_iris',type:'number'},
-    {id:'pct_yellow',path:'pct_yellow',type:'number'},
-    {id:'pct_cmyk6',path:'pct_cmyk6',type:'number'},
-    {id:'pct_instr_leaf',path:'pct_instr_leaf',type:'number'},
-    {id:'pct_instr_96',path:'pct_instr_96',type:'number'},
-    {id:'pct_instr_200',path:'pct_instr_200',type:'number'},
-    {id:'run_lid_300_350',path:'run_lid_300_350',type:'number'},
-    {id:'run_standard_300_350',path:'run_standard_300_350',type:'number'},
-    {id:'run_magnet_300_350',path:'run_magnet_300_350',type:'number'},
-    {id:'run_lid_350_400',path:'run_lid_350_400',type:'number'},
-    {id:'run_default',path:'run_default',type:'number'},
-    {id:'run_5000_vs_4000',path:'run_5000_vs_4000',type:'number'},
-    {id:'run_10000_vs_4000',path:'run_10000_vs_4000',type:'number'},
-    {id:'run_15000_vs_4000',path:'run_15000_vs_4000',type:'number'},
-    {id:'fee_mold',path:'fee_mold',type:'number'},
-    {id:'fee_box_emboss',path:'fee_box_emboss',type:'number'},
-    {id:'fee_box_foil',path:'fee_box_foil',type:'number'},
-    {id:'fee_box_combo',path:'fee_box_combo',type:'number'},
-    {id:'fee_cards_emboss_perdeck',path:'fee_cards_emboss_perdeck',type:'number'},
-    {id:'cfg_fx_logistics_rate_rub_per_kg',path:'fx.logistics_rate_rub_per_kg',type:'number'},
-    {id:'cfg_logistics_volumetric_factor_kg_per_m3',path:'logistics.volumetric_factor_kg_per_m3',type:'number'},
-    {id:'cfg_logistics_mode',path:'logistics.mode',type:'string'},
-    {id:'cfg_fx_logistics_rate_rub_per_m3',path:'fx.logistics_rate_rub_per_m3',type:'numberOrNull'},
-    {id:'cfg_paper_gsm_250_300',path:'paper_gsm_presets.250-300',type:'number'},
-    {id:'cfg_paper_gsm_300_350',path:'paper_gsm_presets.300-350',type:'number'},
-    {id:'cfg_paper_gsm_350_400',path:'paper_gsm_presets.350-400',type:'number'},
-    {id:'cfg_thickness_250_300',path:'card_thickness_mm.250-300',type:'number'},
-    {id:'cfg_thickness_300_350',path:'card_thickness_mm.300-350',type:'number'},
-    {id:'cfg_thickness_350_400',path:'card_thickness_mm.350-400',type:'number'},
-    {id:'cfg_yellow_box_add_weight_g',path:'weight_addons.yellow_box.add_weight_g',type:'number'},
-    {id:'cfg_yellow_box_add_outer_mm_w',path:'weight_addons.yellow_box.add_outer_mm.0',type:'number'},
-    {id:'cfg_yellow_box_add_outer_mm_h',path:'weight_addons.yellow_box.add_outer_mm.1',type:'number'},
-    {id:'cfg_yellow_box_add_outer_mm_d',path:'weight_addons.yellow_box.add_outer_mm.2',type:'number'}
-  ];
-  const getByPath=(obj,path)=>path.split('.').reduce((acc,key)=>acc==null?undefined:acc[key],obj);
-  const setByPath=(obj,path,value)=>{
-    const parts=path.split('.');
-    let cur=obj;
-    for(let i=0;i<parts.length-1;i++){
-      const key=parts[i];
-      if(cur[key]==null||typeof cur[key]!=='object'){
-        cur[key]=/^[0-9]+$/.test(parts[i+1])?[]:{};
-      }
-      cur=cur[key];
-    }
-    cur[parts[parts.length-1]]=value;
-  };
-  function adminLoad(){
-    const cfg=getCfg();
-    adminFields.forEach(field=>{
-      const el=document.getElementById(field.id);
-      if(!el) return;
-      const val=getByPath(cfg,field.path);
-      if(field.type==='numberOrNull' && (val===null||val===undefined)){
-        el.value='';
-      } else if(el.tagName==='SELECT'){
-        el.value=(val??'').toString();
-      } else if(val!==undefined){
-        el.value=val;
-      } else {
-        el.value='';
-      }
-    });
+  const adminBadge=document.getElementById('adminOpen');
+  if(adminBadge){
+    adminBadge.addEventListener('click',()=>{ location.hash='/admin'; });
   }
-  function adminSave(){
-    const cfg=getCfg();
-    adminFields.forEach(field=>{
-      const el=document.getElementById(field.id);
-      if(!el) return;
-      let value=el.value;
-      if(field.type==='numberOrNull'){
-        value=value.trim();
-        setByPath(cfg,field.path,value===''?null:+value);
-      } else if(field.type==='number'){
-        setByPath(cfg,field.path,+value||0);
-      } else {
-        setByPath(cfg,field.path,value);
-      }
-    });
-    setCfg(cfg);
-    document.getElementById('adminStatus').textContent='Сохранено';
-    setTimeout(()=>document.getElementById('adminStatus').textContent='',1500);
-    calc();
-  }
-  function adminReset(){
-    setCfg(JSON.parse(JSON.stringify(CFG_DEFAULT)));
-    adminLoad();
-    document.getElementById('adminStatus').textContent='Сброшено';
-    setTimeout(()=>document.getElementById('adminStatus').textContent='',1500);
-    calc();
-  }
-  document.getElementById('adminSave').onclick=adminSave; document.getElementById('adminReset').onclick=adminReset;
 
   function stepTo(n){ document.querySelectorAll('[data-page]').forEach(s=>s.classList.toggle('hidden', +s.dataset.page!==n)); document.querySelectorAll('.step').forEach((st,i)=>st.classList.toggle('active',i<n)); }
   let current=1; stepTo(1);
@@ -1453,7 +1508,6 @@ document.getElementById('openWA').onclick = () =>
   })();
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
-  enableDismiss(document.getElementById('adminModal'),   ['#adminClose','#adminCloseX']);
 })();
 </script>
 <script>
@@ -2472,6 +2526,7 @@ document.getElementById('openWA').onclick = () =>
       const app = initializeApp(cfg);
       const db = getFirestore(app);
       const storage = getStorage(app);
+      window.FB_ENV = { app, db, storage };
       try {
         await enableIndexedDbPersistence(db);
       } catch (err) {
@@ -2627,6 +2682,1596 @@ document.getElementById('openWA').onclick = () =>
       window.FB_API = stubApi(code);
       readyEvent();
     }
+  }
+</script>
+<script type="module">
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-auth.js";
+  import {
+    getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
+    serverTimestamp, getDocs, getDoc, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
+  import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-storage.js";
+
+  const adminRoot = document.getElementById('adminView');
+  if (!adminRoot) {
+    console.warn('Admin view container not found');
+  } else {
+
+    const cfg = window.cfg || {};
+    const mainContainer = document.querySelector('.container');
+    const toastEl = document.getElementById('adminToast');
+    const noticeEl = adminRoot.querySelector('#adminNotice');
+    const statusLine = adminRoot.querySelector('#adminStatusLine');
+    const loginSection = adminRoot.querySelector('#adminLoginSection');
+    const panelSection = adminRoot.querySelector('#adminPanel');
+    const loadingEl = adminRoot.querySelector('#adminLoading');
+    const loginForm = adminRoot.querySelector('#adminLoginForm');
+    const emailInput = adminRoot.querySelector('#adminLoginEmail');
+    const passwordInput = adminRoot.querySelector('#adminLoginPassword');
+    const logoutBtn = adminRoot.querySelector('#adminLogout');
+    const backBtn = adminRoot.querySelector('#adminBack');
+    const publishStatusEl = adminRoot.querySelector('#adminPublishStatus');
+    const menuList = adminRoot.querySelector('#adminMenuList');
+    const menuForm = adminRoot.querySelector('#adminMenuCreate');
+    const menuRefreshBtn = adminRoot.querySelector('#adminMenuRefresh');
+    const literatureForm = adminRoot.querySelector('#adminLiteratureForm');
+    const literatureList = adminRoot.querySelector('#adminLiteratureList');
+    const literatureRefreshBtn = adminRoot.querySelector('#adminLiteratureRefresh');
+    const documentsForm = adminRoot.querySelector('#adminDocumentsForm');
+    const documentsList = adminRoot.querySelector('#adminDocumentsList');
+    const documentsRefreshBtn = adminRoot.querySelector('#adminDocumentsRefresh');
+    const photosForm = adminRoot.querySelector('#adminPhotosForm');
+    const photosList = adminRoot.querySelector('#adminPhotosList');
+    const photosRefreshBtn = adminRoot.querySelector('#adminPhotosRefresh');
+    const contactsForm = adminRoot.querySelector('#adminContactsForm');
+    const contactsRefreshBtn = adminRoot.querySelector('#adminContactsRefresh');
+    const phonesBody = adminRoot.querySelector('#adminPhonesBody');
+    const emailsBody = adminRoot.querySelector('#adminEmailsBody');
+    const websitesBody = adminRoot.querySelector('#adminWebsitesBody');
+    const messengersBody = adminRoot.querySelector('#adminMessengersBody');
+    const companyInput = adminRoot.querySelector('#adminContactsCompany');
+    const addressInput = adminRoot.querySelector('#adminContactsAddress');
+    const hoursTextarea = adminRoot.querySelector('#adminContactsHours');
+    const mapLabelInput = adminRoot.querySelector('#adminContactsMapLabel');
+    const mapUrlInput = adminRoot.querySelector('#adminContactsMapUrl');
+    const publishBtn = adminRoot.querySelector('#adminPublishBtn');
+    const tabButtons = Array.from(adminRoot.querySelectorAll('.admin-tab-btn'));
+    const tabPanels = Array.from(adminRoot.querySelectorAll('.admin-tab-panel'));
+
+    const state = {
+      env: null,
+      user: null,
+      loading: false,
+      menu: [],
+      literature: [],
+      documents: [],
+      photos: [],
+      contacts: null,
+      touchedSections: new Set(),
+      publishDirty: false,
+      initialLoaded: false
+    };
+
+    const fileLimitMb = Number(cfg?.files?.maxSizeMb) || 20;
+    const sizeLabel = Number.isInteger(fileLimitMb) ? fileLimitMb.toFixed(0) : fileLimitMb.toFixed(1);
+    const MAX_FILE_SIZE = fileLimitMb * 1024 * 1024;
+    const TYPE_LABELS = {
+      literature: 'Литература',
+      documents: 'Документы',
+      photos: 'Фото',
+      contacts: 'Контакты'
+    };
+    const allowedDocTypes = ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    const allowedDocExt = ['doc', 'docx'];
+    const allowedPhotoTypes = ['image/jpeg', 'image/png'];
+    const allowedPhotoExt = ['jpg', 'jpeg', 'png'];
+
+    let toastTimer = null;
+    let authInstance = null;
+
+    if (emailInput) {
+      emailInput.value = cfg?.admin?.email || '';
+    }
+
+    function updateRoute() {
+      const isAdmin = location.hash === '#/admin';
+      adminRoot.hidden = !isAdmin;
+      if (mainContainer) {
+        mainContainer.style.display = isAdmin ? 'none' : '';
+      }
+    }
+    updateRoute();
+    window.addEventListener('hashchange', updateRoute);
+
+    function showNotice(message) {
+      if (!noticeEl) return;
+      noticeEl.textContent = message;
+      noticeEl.classList.remove('hidden');
+    }
+    function hideNotice() {
+      if (!noticeEl) return;
+      noticeEl.textContent = '';
+      noticeEl.classList.add('hidden');
+    }
+    function disableLogin() {
+      if (!loginForm) return;
+      loginForm.querySelectorAll('input,button').forEach(el => { el.disabled = true; });
+    }
+    function enableLogin() {
+      if (!loginForm) return;
+      loginForm.querySelectorAll('input,button').forEach(el => { el.disabled = false; });
+    }
+    function toast(message, variant = 'info') {
+      if (!toastEl) return;
+      toastEl.textContent = message;
+      if (variant) {
+        toastEl.dataset.variant = variant;
+      } else {
+        delete toastEl.dataset.variant;
+      }
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+    function setLoading(flag, message = 'Загрузка…') {
+      if (!loadingEl) return;
+      loadingEl.textContent = message;
+      loadingEl.classList.toggle('hidden', !flag);
+    }
+    function updatePublishStatus() {
+      if (!publishStatusEl) return;
+      if (!state.publishDirty) {
+        publishStatusEl.textContent = 'Изменений нет.';
+        return;
+      }
+      const touched = state.touchedSections.size;
+      if (touched > 0) {
+        publishStatusEl.textContent = `Изменены секции меню (${touched}). Нажмите «Опубликовать», чтобы обновить клиент.`;
+      } else {
+        publishStatusEl.textContent = 'Контент обновлён. Нажмите «Опубликовать», чтобы обновить клиент.';
+      }
+    }
+    function markPublishDirty() {
+      state.publishDirty = true;
+      updatePublishStatus();
+    }
+    function clearPublishDirty() {
+      state.publishDirty = false;
+      state.touchedSections.clear();
+      updatePublishStatus();
+    }
+    function markSectionTouched(id) {
+      if (id) {
+        state.touchedSections.add(id);
+        markPublishDirty();
+      }
+    }
+    function firebaseConfigInvalid() {
+      const fb = cfg?.firebase;
+      const required = ['apiKey', 'authDomain', 'projectId', 'appId', 'storageBucket'];
+      if (!fb) return true;
+      return required.some(key => {
+        const val = fb[key];
+        return !val || /^YOUR_/i.test(String(val));
+      });
+    }
+    async function ensureFirebaseEnv() {
+      if (state.env) return state.env;
+      if (firebaseConfigInvalid()) {
+        const err = new Error('Firebase config missing');
+        err.code = 'no-config';
+        throw err;
+      }
+      if (window.FB_ENV?.app) {
+        state.env = window.FB_ENV;
+        return state.env;
+      }
+      const apps = getApps();
+      const app = apps.length ? getApp() : initializeApp(cfg.firebase);
+      const env = { app, db: getFirestore(app), storage: getStorage(app) };
+      window.FB_ENV = env;
+      state.env = env;
+      return env;
+    }
+    function ensureSignedIn() {
+      if (!state.env) {
+        toast('Firebase не инициализирован', 'error');
+        return false;
+      }
+      if (!state.user) {
+        toast('Войдите в аккаунт администратора', 'error');
+        return false;
+      }
+      return true;
+    }
+    async function resolveFileUrl(pathOrUrl) {
+      if (!pathOrUrl) return null;
+      if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+      try {
+        const env = await ensureFirebaseEnv();
+        return await getDownloadURL(ref(env.storage, pathOrUrl));
+      } catch (err) {
+        console.warn('resolveFileUrl', err);
+        return null;
+      }
+    }
+    function normalizeExt(name) {
+      if (!name) return '';
+      const parts = name.split('.');
+      return parts.length > 1 ? parts.pop().toLowerCase() : '';
+    }
+    async function createThumbnailBlob(file) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const targetW = 480;
+      const targetH = 360;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const draw = (imgW, imgH, drawFn) => {
+        const scale = Math.max(targetW / imgW, targetH / imgH);
+        const w = imgW * scale;
+        const h = imgH * scale;
+        const dx = (targetW - w) / 2;
+        const dy = (targetH - h) / 2;
+        drawFn(dx, dy, w, h);
+      };
+      try {
+        const bitmap = await createImageBitmap(file);
+        draw(bitmap.width, bitmap.height, (dx, dy, w, h) => ctx.drawImage(bitmap, dx, dy, w, h));
+        bitmap.close?.();
+      } catch (err) {
+        await new Promise((resolve, reject) => {
+          const img = new Image();
+          const url = URL.createObjectURL(file);
+          img.onload = () => {
+            draw(img.naturalWidth || img.width, img.naturalHeight || img.height, (dx, dy, w, h) => ctx.drawImage(img, dx, dy, w, h));
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          img.onerror = (e) => {
+            URL.revokeObjectURL(url);
+            reject(e);
+          };
+          img.src = url;
+        });
+      }
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('thumb-failed')), 'image/jpeg', 0.82);
+      });
+    }
+    const REPEATER_FIELDS = {
+      phones: [{ key: 'label', placeholder: 'Описание', required: true }, { key: 'number', placeholder: 'Номер', required: true }],
+      emails: [{ key: 'label', placeholder: 'Описание', required: true }, { key: 'email', placeholder: 'Email', required: true }],
+      websites: [{ key: 'label', placeholder: 'Название', required: true }, { key: 'url', placeholder: 'Ссылка', required: true }],
+      messengers: [{ key: 'label', placeholder: 'Название', required: true }, { key: 'url', placeholder: 'Ссылка', required: true }]
+    };
+    function createRepeatRow(body, fields, values = {}) {
+      if (!body) return;
+      const row = document.createElement('div');
+      row.className = 'admin-repeat-row';
+      fields.forEach(field => {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = field.placeholder || '';
+        input.dataset.field = field.key;
+        input.value = values[field.key] || '';
+        row.appendChild(input);
+      });
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.innerHTML = '×';
+      removeBtn.addEventListener('click', () => row.remove());
+      row.appendChild(removeBtn);
+      body.appendChild(row);
+    }
+    function renderRepeater(body, items, fields) {
+      if (!body) return;
+      body.innerHTML = '';
+      if (!Array.isArray(items) || !items.length) return;
+      items.forEach(item => createRepeatRow(body, fields, item));
+    }
+    function ensureRepeaterHasRow(body, fields) {
+      if (body && !body.children.length) createRepeatRow(body, fields);
+    }
+    function collectRepeater(body, fields) {
+      if (!body) return [];
+      const rows = Array.from(body.querySelectorAll('.admin-repeat-row'));
+      return rows.map(row => {
+        const entry = {};
+        let filled = 0;
+        let valid = true;
+        fields.forEach(field => {
+          const input = row.querySelector(`[data-field="${field.key}"]`);
+          const value = (input?.value || '').trim();
+          if (value) {
+            entry[field.key] = value;
+            filled++;
+          } else if (field.required) {
+            valid = false;
+          }
+        });
+        if (!filled) return null;
+        if (!valid) return null;
+        return entry;
+      }).filter(Boolean);
+    }
+    function activateTab(name) {
+      tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.tabTarget === name));
+      tabPanels.forEach(panel => panel.classList.toggle('active', panel.dataset.tabPanel === name));
+    }
+    if (tabButtons.length) {
+      tabButtons.forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tabTarget || '')));
+    }
+
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        window.location.hash = '#/';
+      });
+    }
+
+    if (loginForm) {
+      loginForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = (emailInput?.value || '').trim();
+        const password = passwordInput?.value || '';
+        if (!email || !password) {
+          toast('Введите email и пароль', 'error');
+          return;
+        }
+        if (statusLine) statusLine.textContent = 'Выполняется вход…';
+        disableLogin();
+        try {
+          const env = await ensureFirebaseEnv();
+          authInstance = getAuth(env.app);
+          await signInWithEmailAndPassword(authInstance, email, password);
+          toast('Вход выполнен', 'success');
+        } catch (err) {
+          console.error('admin login error', err);
+          enableLogin();
+          if (statusLine) statusLine.textContent = 'Ошибка входа';
+          const code = err?.code || '';
+          if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+            toast('Неверный пароль', 'error');
+          } else if (code === 'auth/user-not-found') {
+            toast('Пользователь не найден', 'error');
+          } else {
+            toast('Не удалось выполнить вход', 'error');
+          }
+        }
+      });
+    }
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        if (!authInstance) {
+          try {
+            const env = await ensureFirebaseEnv();
+            authInstance = getAuth(env.app);
+          } catch (err) {
+            console.error('logout init error', err);
+            toast('Firebase не инициализирован', 'error');
+            return;
+          }
+        }
+        try {
+          await signOut(authInstance);
+          toast('Вы вышли из аккаунта', 'info');
+        } catch (err) {
+          console.error('logout error', err);
+          toast('Не удалось выйти', 'error');
+        }
+      });
+    }
+
+    if (publishBtn) {
+      publishBtn.addEventListener('click', async () => {
+        if (!ensureSignedIn()) return;
+        if (!state.publishDirty) {
+          toast('Изменений нет', 'info');
+          return;
+        }
+        setLoading(true, 'Публикация…');
+        try {
+          const env = await ensureFirebaseEnv();
+          const updates = [];
+          if (state.touchedSections.size) {
+            state.touchedSections.forEach(id => {
+              updates.push(updateDoc(doc(env.db, 'sections', id), { updatedAt: serverTimestamp() }));
+            });
+          }
+          updates.push(setDoc(doc(env.db, 'settings', 'refresh'), { updatedAt: serverTimestamp() }, { merge: true }));
+          await Promise.all(updates);
+          toast('Опубликовано', 'success');
+          clearPublishDirty();
+        } catch (err) {
+          console.error('publish error', err);
+          toast('Не удалось опубликовать изменения', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+
+    const repeaterBodies = {
+      phones: phonesBody,
+      emails: emailsBody,
+      websites: websitesBody,
+      messengers: messengersBody
+    };
+
+    adminRoot.addEventListener('click', e => {
+      const addBtn = e.target.closest('[data-repeater-add]');
+      if (!addBtn) return;
+      if (!state.user) return;
+      const key = addBtn.dataset.repeaterAdd;
+      const fields = REPEATER_FIELDS[key];
+      if (!fields) return;
+      const body = repeaterBodies[key];
+      createRepeatRow(body, fields);
+    });
+
+    async function handleAuthChange(user) {
+      state.user = user;
+      if (user) {
+        hideNotice();
+        if (statusLine) statusLine.textContent = `Вы вошли как ${user.email || ''}`;
+        if (logoutBtn) logoutBtn.hidden = false;
+        if (loginSection) loginSection.hidden = true;
+        if (panelSection) panelSection.classList.remove('hidden');
+        if (passwordInput) passwordInput.value = '';
+        if (!state.initialLoaded) {
+          state.initialLoaded = true;
+          try {
+            await loadAll(false);
+          } catch (err) {
+            console.error('admin loadAll error', err);
+          }
+        }
+      } else {
+        if (statusLine) statusLine.textContent = 'Авторизация не выполнена';
+        if (logoutBtn) logoutBtn.hidden = true;
+        if (panelSection) panelSection.classList.add('hidden');
+        if (loginSection) loginSection.hidden = false;
+        enableLogin();
+        state.initialLoaded = false;
+      }
+      updatePublishStatus();
+    }
+
+    async function initFirebase() {
+      enableLogin();
+      try {
+        const env = await ensureFirebaseEnv();
+        authInstance = getAuth(env.app);
+        onAuthStateChanged(authInstance, user => { handleAuthChange(user); });
+      } catch (err) {
+        console.error('Admin Firebase init error', err);
+        if (err.code === 'no-config') {
+          showNotice('Firebase не настроен. Заполните window.cfg.firebase и обновите страницу.');
+        } else {
+          showNotice('Не удалось инициализировать Firebase: ' + (err.message || err));
+        }
+        disableLogin();
+      }
+    }
+
+    async function loadSections(showLoader = true) {
+      if (!ensureSignedIn()) return;
+      if (showLoader) setLoading(true, 'Загрузка меню…');
+      try {
+        const env = await ensureFirebaseEnv();
+        const snap = await getDocs(query(collection(env.db, 'sections'), orderBy('order')));
+        const list = [];
+        let fallback = 0;
+        snap.forEach(docSnap => {
+          const data = docSnap.data() || {};
+          const orderVal = typeof data.order === 'number' ? data.order : fallback;
+          list.push({
+            id: docSnap.id,
+            title: data.title || '',
+            type: data.type || 'literature',
+            visible: data.visible !== false,
+            order: orderVal,
+            status: data.status || ''
+          });
+          fallback++;
+        });
+        list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        list.forEach((item, idx) => { item.order = idx; });
+        state.menu = list;
+        renderMenu();
+      } catch (err) {
+        console.error('loadSections error', err);
+        toast('Ошибка загрузки меню', 'error');
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+    function renderMenu() {
+      if (!menuList) return;
+      menuList.innerHTML = '';
+      if (!state.menu.length) {
+        const empty = document.createElement('li');
+        empty.className = 'admin-empty';
+        empty.textContent = 'Секции пока не созданы.';
+        menuList.appendChild(empty);
+        return;
+      }
+      state.menu.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      state.menu.forEach(section => {
+        const li = document.createElement('li');
+        li.className = 'admin-menu-item';
+        li.dataset.id = section.id;
+        li.draggable = true;
+
+        const head = document.createElement('div');
+        head.className = 'admin-menu-head';
+        const handle = document.createElement('div');
+        handle.className = 'admin-handle';
+        handle.textContent = '☰';
+        head.appendChild(handle);
+        const titleStrong = document.createElement('strong');
+        titleStrong.textContent = section.title || 'Без названия';
+        head.appendChild(titleStrong);
+        const orderBadge = document.createElement('span');
+        orderBadge.className = 'admin-muted';
+        orderBadge.textContent = `#${(section.order ?? 0) + 1}`;
+        head.appendChild(orderBadge);
+        li.appendChild(head);
+
+        const grid = document.createElement('div');
+        grid.className = 'admin-grid two';
+        const titleLabel = document.createElement('label');
+        titleLabel.textContent = 'Название';
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.maxLength = 80;
+        titleInput.value = section.title || '';
+        titleInput.dataset.field = 'title';
+        titleInput.addEventListener('input', () => {
+          titleStrong.textContent = titleInput.value.trim() || 'Без названия';
+          li.dataset.dirty = '1';
+        });
+        titleLabel.appendChild(titleInput);
+        grid.appendChild(titleLabel);
+
+        const typeLabel = document.createElement('label');
+        typeLabel.textContent = 'Тип';
+        const typeSelect = document.createElement('select');
+        typeSelect.dataset.field = 'type';
+        ['literature', 'documents', 'photos', 'contacts'].forEach(type => {
+          const option = document.createElement('option');
+          option.value = type;
+          option.textContent = TYPE_LABELS[type] || type;
+          if (type === section.type) option.selected = true;
+          typeSelect.appendChild(option);
+        });
+        typeSelect.addEventListener('change', () => { li.dataset.dirty = '1'; });
+        typeLabel.appendChild(typeSelect);
+        grid.appendChild(typeLabel);
+        li.appendChild(grid);
+
+        const visibleLabel = document.createElement('label');
+        visibleLabel.className = 'admin-inline';
+        visibleLabel.style.marginTop = '4px';
+        const visibleInput = document.createElement('input');
+        visibleInput.type = 'checkbox';
+        visibleInput.dataset.field = 'visible';
+        visibleInput.checked = section.visible !== false;
+        visibleInput.addEventListener('change', () => { li.dataset.dirty = '1'; });
+        visibleLabel.appendChild(visibleInput);
+        visibleLabel.append(' Видимая секция');
+        li.appendChild(visibleLabel);
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-item-actions';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'admin-btn small';
+        saveBtn.dataset.action = 'save';
+        saveBtn.textContent = 'Сохранить';
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'admin-btn ghost small';
+        deleteBtn.dataset.action = 'delete';
+        deleteBtn.textContent = 'Удалить';
+        actions.append(saveBtn, deleteBtn);
+        li.appendChild(actions);
+
+        menuList.appendChild(li);
+      });
+    }
+
+    let draggingItem = null;
+    if (menuList) {
+      menuList.addEventListener('dragstart', e => {
+        const li = e.target.closest('.admin-menu-item');
+        if (!li) return;
+        draggingItem = li;
+        li.classList.add('dragging');
+        e.dataTransfer?.setData('text/plain', li.dataset.id || '');
+        e.dataTransfer?.setDragImage(li, 10, 10);
+      });
+      menuList.addEventListener('dragover', e => {
+        e.preventDefault();
+        const target = e.target.closest('.admin-menu-item');
+        if (!draggingItem || !target || draggingItem === target) return;
+        const rect = target.getBoundingClientRect();
+        const next = (e.clientY - rect.top) / rect.height > 0.5;
+        menuList.insertBefore(draggingItem, next ? target.nextSibling : target);
+      });
+      const finishDrag = async () => {
+        if (!draggingItem) return;
+        draggingItem.classList.remove('dragging');
+        const items = Array.from(menuList.querySelectorAll('.admin-menu-item'));
+        let changed = false;
+        items.forEach((item, idx) => {
+          const id = item.dataset.id;
+          const section = state.menu.find(s => s.id === id);
+          if (section && section.order !== idx) {
+            section.order = idx;
+            changed = true;
+            const badge = item.querySelector('.admin-muted');
+            if (badge) badge.textContent = `#${idx + 1}`;
+          }
+        });
+        draggingItem = null;
+        if (!changed) return;
+        if (!ensureSignedIn()) {
+          renderMenu();
+          return;
+        }
+        setLoading(true, 'Сохранение порядка…');
+        try {
+          const env = await ensureFirebaseEnv();
+          await Promise.all(state.menu.map(section => setDoc(doc(env.db, 'sections', section.id), { order: section.order, updatedAt: serverTimestamp() }, { merge: true })));
+          state.menu.forEach(section => state.touchedSections.add(section.id));
+          markPublishDirty();
+          toast('Порядок обновлён', 'success');
+        } catch (err) {
+          console.error('order save error', err);
+          toast('Не удалось сохранить порядок', 'error');
+          await loadSections(false);
+        } finally {
+          setLoading(false);
+          renderMenu();
+        }
+      };
+      menuList.addEventListener('dragend', finishDrag);
+      menuList.addEventListener('drop', e => { e.preventDefault(); finishDrag(); });
+      menuList.addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const li = btn.closest('.admin-menu-item');
+        const id = li?.dataset.id;
+        if (!id) return;
+        const section = state.menu.find(item => item.id === id);
+        if (btn.dataset.action === 'save') {
+          if (!ensureSignedIn()) return;
+          const title = (li.querySelector('input[data-field="title"]')?.value || '').trim();
+          const type = li.querySelector('select[data-field="type"]')?.value || 'literature';
+          const visible = li.querySelector('input[data-field="visible"]')?.checked ?? true;
+          if (title.length < 1 || title.length > 80) {
+            toast('Название должно быть от 1 до 80 символов', 'error');
+            return;
+          }
+          if (!TYPE_LABELS[type]) {
+            toast('Неверный тип секции', 'error');
+            return;
+          }
+          setLoading(true, 'Сохранение секции…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await updateDoc(doc(env.db, 'sections', id), {
+              title,
+              type,
+              visible,
+              updatedAt: serverTimestamp()
+            });
+            if (section) {
+              section.title = title;
+              section.type = type;
+              section.visible = visible;
+            }
+            li.dataset.dirty = '';
+            toast('Секция обновлена', 'success');
+            markSectionTouched(id);
+          } catch (err) {
+            console.error('save section error', err);
+            toast('Не удалось сохранить секцию', 'error');
+          } finally {
+            setLoading(false);
+            renderMenu();
+          }
+        } else if (btn.dataset.action === 'delete') {
+          if (!ensureSignedIn()) return;
+          if (!confirm('Удалить секцию из меню?')) return;
+          setLoading(true, 'Удаление секции…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await deleteDoc(doc(env.db, 'sections', id));
+            state.menu = state.menu.filter(item => item.id !== id);
+            toast('Секция удалена', 'success');
+            markPublishDirty();
+            renderMenu();
+          } catch (err) {
+            console.error('delete section error', err);
+            toast('Не удалось удалить секцию', 'error');
+          } finally {
+            setLoading(false);
+          }
+        }
+      });
+    }
+
+    if (menuForm) {
+      menuForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!ensureSignedIn()) return;
+        const titleInput = menuForm.querySelector('#adminMenuNewTitle');
+        const typeSelect = menuForm.querySelector('#adminMenuNewType');
+        const visibleInput = menuForm.querySelector('#adminMenuNewVisible');
+        const title = (titleInput?.value || '').trim();
+        const type = typeSelect?.value || 'literature';
+        const visible = visibleInput?.checked ?? true;
+        if (title.length < 1 || title.length > 80) {
+          toast('Название должно быть от 1 до 80 символов', 'error');
+          return;
+        }
+        if (!TYPE_LABELS[type]) {
+          toast('Неверный тип секции', 'error');
+          return;
+        }
+        setLoading(true, 'Создание секции…');
+        try {
+          const env = await ensureFirebaseEnv();
+          const col = collection(env.db, 'sections');
+          const docRef = doc(col);
+          const order = state.menu.length;
+          await setDoc(docRef, {
+            title,
+            type,
+            visible,
+            order,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          state.menu.push({ id: docRef.id, title, type, visible, order });
+          toast('Секция создана', 'success');
+          markSectionTouched(docRef.id);
+          menuForm.reset();
+          if (visibleInput) visibleInput.checked = true;
+          await loadSections(false);
+        } catch (err) {
+          console.error('create section error', err);
+          toast('Не удалось создать секцию', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+    async function loadLiterature(showLoader = true) {
+      if (!ensureSignedIn()) return;
+      if (showLoader) setLoading(true, 'Загрузка литературы…');
+      try {
+        const env = await ensureFirebaseEnv();
+        const snap = await getDocs(query(collection(env.db, 'literature'), orderBy('createdAt', 'desc')));
+        const items = await Promise.all(snap.docs.map(async docSnap => {
+          const data = docSnap.data() || {};
+          const path = data.filePath || (!/^https?:/i.test(data.fileUrl || '') ? data.fileUrl : null);
+          return {
+            id: docSnap.id,
+            title: data.title || '',
+            summary: data.summary || '',
+            mime: data.mime || 'application/pdf',
+            filePath: path || null,
+            fileUrl: await resolveFileUrl(data.fileUrl || data.filePath || '')
+          };
+        }));
+        state.literature = items;
+        renderLiterature();
+      } catch (err) {
+        console.error('loadLiterature admin error', err);
+        toast('Ошибка загрузки литературы', 'error');
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+    function renderLiterature() {
+      if (!literatureList) return;
+      literatureList.innerHTML = '';
+      if (!state.literature.length) {
+        const empty = document.createElement('div');
+        empty.className = 'admin-empty';
+        empty.textContent = 'Записей пока нет.';
+        literatureList.appendChild(empty);
+        return;
+      }
+      state.literature.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'admin-item';
+        card.dataset.id = item.id;
+        const header = document.createElement('header');
+        const titleStrong = document.createElement('strong');
+        titleStrong.textContent = item.title || 'Без названия';
+        header.appendChild(titleStrong);
+        if (item.fileUrl) {
+          const link = document.createElement('a');
+          link.href = item.fileUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'admin-btn ghost small';
+          link.textContent = 'Открыть';
+          header.appendChild(link);
+        }
+        card.appendChild(header);
+        const grid = document.createElement('div');
+        grid.className = 'admin-grid';
+        const titleLabel = document.createElement('label');
+        titleLabel.textContent = 'Название';
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.maxLength = 80;
+        titleInput.value = item.title || '';
+        titleInput.dataset.field = 'title';
+        titleInput.addEventListener('input', () => { titleStrong.textContent = titleInput.value.trim() || 'Без названия'; });
+        titleLabel.appendChild(titleInput);
+        grid.appendChild(titleLabel);
+        const summaryLabel = document.createElement('label');
+        summaryLabel.textContent = 'Описание';
+        const summaryInput = document.createElement('textarea');
+        summaryInput.dataset.field = 'summary';
+        summaryInput.maxLength = 300;
+        summaryInput.value = item.summary || '';
+        summaryLabel.appendChild(summaryInput);
+        grid.appendChild(summaryLabel);
+        card.appendChild(grid);
+        const footer = document.createElement('footer');
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'admin-btn small';
+        saveBtn.dataset.action = 'save';
+        saveBtn.textContent = 'Сохранить';
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'admin-btn ghost small';
+        deleteBtn.dataset.action = 'delete';
+        deleteBtn.textContent = 'Удалить';
+        footer.append(saveBtn, deleteBtn);
+        card.appendChild(footer);
+        literatureList.appendChild(card);
+      });
+    }
+
+    if (literatureList) {
+      literatureList.addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const card = btn.closest('.admin-item');
+        const id = card?.dataset.id;
+        if (!id) return;
+        const item = state.literature.find(x => x.id === id);
+        if (btn.dataset.action === 'save') {
+          if (!ensureSignedIn()) return;
+          const title = (card.querySelector('input[data-field="title"]')?.value || '').trim();
+          const summary = (card.querySelector('textarea[data-field="summary"]')?.value || '').trim();
+          if (title.length < 1 || title.length > 80) {
+            toast('Название должно быть от 1 до 80 символов', 'error');
+            return;
+          }
+          if (summary.length > 300) {
+            toast('Описание должно быть не длиннее 300 символов', 'error');
+            return;
+          }
+          setLoading(true, 'Сохранение записи…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await updateDoc(doc(env.db, 'literature', id), {
+              title,
+              summary,
+              updatedAt: serverTimestamp()
+            });
+            if (item) {
+              item.title = title;
+              item.summary = summary;
+            }
+            toast('Запись обновлена', 'success');
+            markPublishDirty();
+            renderLiterature();
+          } catch (err) {
+            console.error('save literature error', err);
+            toast('Не удалось сохранить запись', 'error');
+          } finally {
+            setLoading(false);
+          }
+        } else if (btn.dataset.action === 'delete') {
+          if (!ensureSignedIn()) return;
+          if (!confirm('Удалить запись литературы?')) return;
+          setLoading(true, 'Удаление…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await deleteDoc(doc(env.db, 'literature', id));
+            if (item?.filePath) {
+              try { await deleteObject(ref(env.storage, item.filePath)); } catch (err) { console.warn('delete literature file', err); }
+            }
+            state.literature = state.literature.filter(x => x.id !== id);
+            toast('Запись удалена', 'success');
+            markPublishDirty();
+            renderLiterature();
+          } catch (err) {
+            console.error('delete literature error', err);
+            toast('Не удалось удалить запись', 'error');
+          } finally {
+            setLoading(false);
+          }
+        }
+      });
+    }
+
+    if (literatureForm) {
+      literatureForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!ensureSignedIn()) return;
+        const titleInput = literatureForm.querySelector('#adminLiteratureTitle');
+        const summaryInput = literatureForm.querySelector('#adminLiteratureSummary');
+        const fileInput = literatureForm.querySelector('#adminLiteratureFile');
+        const title = (titleInput?.value || '').trim();
+        const summary = (summaryInput?.value || '').trim();
+        const file = fileInput?.files?.[0];
+        if (title.length < 1 || title.length > 80) {
+          toast('Название должно быть от 1 до 80 символов', 'error');
+          return;
+        }
+        if (summary.length > 300) {
+          toast('Описание должно быть не длиннее 300 символов', 'error');
+          return;
+        }
+        if (!file) {
+          toast('Выберите файл PDF', 'error');
+          return;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          toast(`Файл должен быть не больше ${sizeLabel} МБ`, 'error');
+          return;
+        }
+        const mime = (file.type || 'application/pdf').toLowerCase();
+        if (mime !== 'application/pdf') {
+          toast('Допустим только PDF', 'error');
+          return;
+        }
+        setLoading(true, 'Загрузка файла…');
+        try {
+          const env = await ensureFirebaseEnv();
+          const col = collection(env.db, 'literature');
+          const docRef = await addDoc(col, {
+            title,
+            summary,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          const path = `uploads/literature/${docRef.id}.pdf`;
+          await uploadBytes(ref(env.storage, path), file, { contentType: mime });
+          const url = await getDownloadURL(ref(env.storage, path));
+          await setDoc(doc(env.db, 'literature', docRef.id), {
+            fileUrl: url,
+            filePath: path,
+            mime,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          toast('Файл загружен', 'success');
+          markPublishDirty();
+          literatureForm.reset();
+          await loadLiterature(false);
+        } catch (err) {
+          console.error('upload literature error', err);
+          toast('Не удалось загрузить файл', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+    if (documentsList) {
+      documentsList.addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const card = btn.closest('.admin-item');
+        const id = card?.dataset.id;
+        if (!id) return;
+        const item = state.documents.find(x => x.id === id);
+        if (btn.dataset.action === 'save') {
+          if (!ensureSignedIn()) return;
+          const title = (card.querySelector('input[data-field="title"]')?.value || '').trim();
+          const summary = (card.querySelector('textarea[data-field="summary"]')?.value || '').trim();
+          if (title.length < 1 || title.length > 80) {
+            toast('Название должно быть от 1 до 80 символов', 'error');
+            return;
+          }
+          if (summary.length > 300) {
+            toast('Описание должно быть не длиннее 300 символов', 'error');
+            return;
+          }
+          setLoading(true, 'Сохранение записи…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await updateDoc(doc(env.db, 'documents', id), {
+              title,
+              summary,
+              updatedAt: serverTimestamp()
+            });
+            if (item) {
+              item.title = title;
+              item.summary = summary;
+            }
+            toast('Запись обновлена', 'success');
+            markPublishDirty();
+            renderDocuments();
+          } catch (err) {
+            console.error('save document error', err);
+            toast('Не удалось сохранить запись', 'error');
+          } finally {
+            setLoading(false);
+          }
+        } else if (btn.dataset.action === 'delete') {
+          if (!ensureSignedIn()) return;
+          if (!confirm('Удалить документ?')) return;
+          setLoading(true, 'Удаление…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await deleteDoc(doc(env.db, 'documents', id));
+            if (item?.docPath) {
+              try { await deleteObject(ref(env.storage, item.docPath)); } catch (err) { console.warn('delete document file', err); }
+            }
+            if (item?.derivedPdfPath) {
+              try { await deleteObject(ref(env.storage, item.derivedPdfPath)); } catch (err) { console.warn('delete pdf file', err); }
+            }
+            state.documents = state.documents.filter(x => x.id !== id);
+            toast('Запись удалена', 'success');
+            markPublishDirty();
+            renderDocuments();
+          } catch (err) {
+            console.error('delete document error', err);
+            toast('Не удалось удалить запись', 'error');
+          } finally {
+            setLoading(false);
+          }
+        }
+      });
+    }
+    if (documentsForm) {
+      documentsForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!ensureSignedIn()) return;
+        const titleInput = documentsForm.querySelector('#adminDocumentsTitle');
+        const summaryInput = documentsForm.querySelector('#adminDocumentsSummary');
+        const fileInput = documentsForm.querySelector('#adminDocumentsFile');
+        const title = (titleInput?.value || '').trim();
+        const summary = (summaryInput?.value || '').trim();
+        const file = fileInput?.files?.[0];
+        if (title.length < 1 || title.length > 80) {
+          toast('Название должно быть от 1 до 80 символов', 'error');
+          return;
+        }
+        if (summary.length > 300) {
+          toast('Описание должно быть не длиннее 300 символов', 'error');
+          return;
+        }
+        if (!file) {
+          toast('Выберите файл DOC или DOCX', 'error');
+          return;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          toast(`Файл должен быть не больше ${sizeLabel} МБ`, 'error');
+          return;
+        }
+        const mime = (file.type || '').toLowerCase();
+        if (!allowedDocTypes.includes(mime)) {
+          toast('Допустимы только файлы DOC/DOCX', 'error');
+          return;
+        }
+        let ext = normalizeExt(file.name);
+        if (!allowedDocExt.includes(ext)) {
+          if (mime === 'application/msword') ext = 'doc';
+          else if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') ext = 'docx';
+        }
+        if (!allowedDocExt.includes(ext)) {
+          toast('Не удалось определить расширение файла', 'error');
+          return;
+        }
+        setLoading(true, 'Загрузка файла…');
+        try {
+          const env = await ensureFirebaseEnv();
+          const col = collection(env.db, 'documents');
+          const docRef = await addDoc(col, {
+            title,
+            summary,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            mime
+          });
+          const path = `uploads/documents/${docRef.id}.${ext}`;
+          const storageRef = ref(env.storage, path);
+          await uploadBytes(storageRef, file, { contentType: mime });
+          const url = await getDownloadURL(storageRef);
+          await setDoc(doc(env.db, 'documents', docRef.id), {
+            docUrl: url,
+            docPath: path,
+            mime,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          toast('Файл загружен', 'success');
+          markPublishDirty();
+          documentsForm.reset();
+          await loadDocuments(false);
+        } catch (err) {
+          console.error('upload document error', err);
+          toast('Не удалось загрузить файл', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+    if (photosList) {
+      photosList.addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const card = btn.closest('.admin-item');
+        const id = card?.dataset.id;
+        if (!id) return;
+        const item = state.photos.find(x => x.id === id);
+        if (btn.dataset.action === 'save') {
+          if (!ensureSignedIn()) return;
+          const title = (card.querySelector('input[data-field="title"]')?.value || '').trim();
+          const summary = (card.querySelector('textarea[data-field="summary"]')?.value || '').trim();
+          if (title.length < 1 || title.length > 80) {
+            toast('Название должно быть от 1 до 80 символов', 'error');
+            return;
+          }
+          if (summary.length > 300) {
+            toast('Описание должно быть не длиннее 300 символов', 'error');
+            return;
+          }
+          setLoading(true, 'Сохранение записи…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await updateDoc(doc(env.db, 'photos', id), {
+              title,
+              summary,
+              updatedAt: serverTimestamp()
+            });
+            if (item) {
+              item.title = title;
+              item.summary = summary;
+            }
+            toast('Запись обновлена', 'success');
+            markPublishDirty();
+            renderPhotos();
+          } catch (err) {
+            console.error('save photo error', err);
+            toast('Не удалось сохранить запись', 'error');
+          } finally {
+            setLoading(false);
+          }
+        } else if (btn.dataset.action === 'delete') {
+          if (!ensureSignedIn()) return;
+          if (!confirm('Удалить фото?')) return;
+          setLoading(true, 'Удаление…');
+          try {
+            const env = await ensureFirebaseEnv();
+            await deleteDoc(doc(env.db, 'photos', id));
+            if (item?.fullPath) {
+              try { await deleteObject(ref(env.storage, item.fullPath)); } catch (err) { console.warn('delete photo file', err); }
+            }
+            if (item?.thumbPath) {
+              try { await deleteObject(ref(env.storage, item.thumbPath)); } catch (err) { console.warn('delete thumb file', err); }
+            }
+            state.photos = state.photos.filter(x => x.id !== id);
+            toast('Запись удалена', 'success');
+            markPublishDirty();
+            renderPhotos();
+          } catch (err) {
+            console.error('delete photo error', err);
+            toast('Не удалось удалить запись', 'error');
+          } finally {
+            setLoading(false);
+          }
+        }
+      });
+    }
+    if (photosForm) {
+      photosForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!ensureSignedIn()) return;
+        const titleInput = photosForm.querySelector('#adminPhotosTitle');
+        const summaryInput = photosForm.querySelector('#adminPhotosSummary');
+        const fileInput = photosForm.querySelector('#adminPhotosFile');
+        const title = (titleInput?.value || '').trim();
+        const summary = (summaryInput?.value || '').trim();
+        const file = fileInput?.files?.[0];
+        if (title.length < 1 || title.length > 80) {
+          toast('Название должно быть от 1 до 80 символов', 'error');
+          return;
+        }
+        if (summary.length > 300) {
+          toast('Описание должно быть не длиннее 300 символов', 'error');
+          return;
+        }
+        if (!file) {
+          toast('Выберите файл PNG или JPEG', 'error');
+          return;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          toast(`Файл должен быть не больше ${sizeLabel} МБ`, 'error');
+          return;
+        }
+        const mime = (file.type || '').toLowerCase();
+        if (!allowedPhotoTypes.includes(mime)) {
+          toast('Допустимы только изображения PNG или JPEG', 'error');
+          return;
+        }
+        let ext = normalizeExt(file.name);
+        if (!allowedPhotoExt.includes(ext)) {
+          ext = mime === 'image/png' ? 'png' : 'jpg';
+        }
+        if (!allowedPhotoExt.includes(ext)) {
+          toast('Не удалось определить расширение файла', 'error');
+          return;
+        }
+        setLoading(true, 'Загрузка фото…');
+        try {
+          const env = await ensureFirebaseEnv();
+          const thumbBlob = await createThumbnailBlob(file);
+          const col = collection(env.db, 'photos');
+          const docRef = await addDoc(col, {
+            title,
+            summary,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            mime
+          });
+          const fullPath = `uploads/photos/${docRef.id}.${ext}`;
+          const thumbPath = `uploads/photos/${docRef.id}_thumb.jpg`;
+          const fullRef = ref(env.storage, fullPath);
+          const thumbRef = ref(env.storage, thumbPath);
+          await uploadBytes(fullRef, file, { contentType: mime });
+          await uploadBytes(thumbRef, thumbBlob, { contentType: 'image/jpeg' });
+          const [fullUrl, thumbUrl] = await Promise.all([
+            getDownloadURL(fullRef),
+            getDownloadURL(thumbRef)
+          ]);
+          await setDoc(doc(env.db, 'photos', docRef.id), {
+            fullUrl,
+            fullPath,
+            thumbUrl,
+            thumbPath,
+            mime,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          toast('Фото загружено', 'success');
+          markPublishDirty();
+          photosForm.reset();
+          await loadPhotos(false);
+        } catch (err) {
+          console.error('upload photo error', err);
+          toast('Не удалось загрузить фото', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+    if (contactsForm) {
+      contactsForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!ensureSignedIn()) return;
+        const data = collectContactsData();
+        setLoading(true, 'Сохранение контактов…');
+        try {
+          const env = await ensureFirebaseEnv();
+          await setDoc(doc(env.db, 'settings', 'contacts'), {
+            ...data,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          state.contacts = data;
+          renderContacts(state.contacts);
+          toast('Контакты обновлены', 'success');
+          markPublishDirty();
+        } catch (err) {
+          console.error('save contacts error', err);
+          toast('Не удалось сохранить контакты', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+    async function loadDocuments(showLoader = true) {
+      if (!ensureSignedIn()) return;
+      if (showLoader) setLoading(true, 'Загрузка документов…');
+      try {
+        const env = await ensureFirebaseEnv();
+        const snap = await getDocs(query(collection(env.db, 'documents'), orderBy('createdAt', 'desc')));
+        const items = await Promise.all(snap.docs.map(async docSnap => {
+          const data = docSnap.data() || {};
+          const docPath = data.docPath || (!/^https?:/i.test(data.docUrl || '') ? data.docUrl : null);
+          const pdfPath = data.derivedPdfPath || (!/^https?:/i.test(data.derivedPdfUrl || '') ? data.derivedPdfUrl : null);
+          return {
+            id: docSnap.id,
+            title: data.title || '',
+            summary: data.summary || '',
+            mime: data.mime || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            docPath: docPath || null,
+            docUrl: await resolveFileUrl(data.docUrl || data.docPath || ''),
+            derivedPdfUrl: await resolveFileUrl(data.derivedPdfUrl || data.derivedPdfPath || ''),
+            derivedPdfPath: pdfPath || null
+          };
+        }));
+        state.documents = items;
+        renderDocuments();
+      } catch (err) {
+        console.error('loadDocuments admin error', err);
+        toast('Ошибка загрузки документов', 'error');
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+    function renderDocuments() {
+      if (!documentsList) return;
+      documentsList.innerHTML = '';
+      if (!state.documents.length) {
+        const empty = document.createElement('div');
+        empty.className = 'admin-empty';
+        empty.textContent = 'Записей пока нет.';
+        documentsList.appendChild(empty);
+        return;
+      }
+      state.documents.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'admin-item';
+        card.dataset.id = item.id;
+        const header = document.createElement('header');
+        const titleStrong = document.createElement('strong');
+        titleStrong.textContent = item.title || 'Без названия';
+        header.appendChild(titleStrong);
+        if (item.docUrl) {
+          const link = document.createElement('a');
+          link.href = item.docUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'admin-btn ghost small';
+          link.textContent = 'Скачать (Word)';
+          header.appendChild(link);
+        }
+        if (item.derivedPdfUrl) {
+          const pdfLink = document.createElement('a');
+          pdfLink.href = item.derivedPdfUrl;
+          pdfLink.target = '_blank';
+          pdfLink.rel = 'noopener';
+          pdfLink.className = 'admin-btn ghost small';
+          pdfLink.textContent = 'PDF-версия';
+          header.appendChild(pdfLink);
+        }
+        card.appendChild(header);
+        const grid = document.createElement('div');
+        grid.className = 'admin-grid';
+        const titleLabel = document.createElement('label');
+        titleLabel.textContent = 'Название';
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.maxLength = 80;
+        titleInput.value = item.title || '';
+        titleInput.dataset.field = 'title';
+        titleInput.addEventListener('input', () => { titleStrong.textContent = titleInput.value.trim() || 'Без названия'; });
+        titleLabel.appendChild(titleInput);
+        grid.appendChild(titleLabel);
+        const summaryLabel = document.createElement('label');
+        summaryLabel.textContent = 'Описание';
+        const summaryInput = document.createElement('textarea');
+        summaryInput.dataset.field = 'summary';
+        summaryInput.maxLength = 300;
+        summaryInput.value = item.summary || '';
+        summaryLabel.appendChild(summaryInput);
+        grid.appendChild(summaryLabel);
+        card.appendChild(grid);
+        const footer = document.createElement('footer');
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'admin-btn small';
+        saveBtn.dataset.action = 'save';
+        saveBtn.textContent = 'Сохранить';
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'admin-btn ghost small';
+        deleteBtn.dataset.action = 'delete';
+        deleteBtn.textContent = 'Удалить';
+        footer.append(saveBtn, deleteBtn);
+        card.appendChild(footer);
+        documentsList.appendChild(card);
+      });
+    }
+    async function loadPhotos(showLoader = true) {
+      if (!ensureSignedIn()) return;
+      if (showLoader) setLoading(true, 'Загрузка фото…');
+      try {
+        const env = await ensureFirebaseEnv();
+        const snap = await getDocs(query(collection(env.db, 'photos'), orderBy('createdAt', 'desc')));
+        const items = await Promise.all(snap.docs.map(async docSnap => {
+          const data = docSnap.data() || {};
+          const fullPath = data.fullPath || (!/^https?:/i.test(data.fullUrl || '') ? data.fullUrl : null);
+          const thumbPath = data.thumbPath || (!/^https?:/i.test(data.thumbUrl || '') ? data.thumbUrl : null);
+          return {
+            id: docSnap.id,
+            title: data.title || '',
+            summary: data.summary || '',
+            mime: data.mime || 'image/jpeg',
+            fullPath: fullPath || null,
+            thumbPath: thumbPath || null,
+            fullUrl: await resolveFileUrl(data.fullUrl || data.fullPath || ''),
+            thumbUrl: await resolveFileUrl(data.thumbUrl || data.thumbPath || '')
+          };
+        }));
+        state.photos = items;
+        renderPhotos();
+      } catch (err) {
+        console.error('loadPhotos admin error', err);
+        toast('Ошибка загрузки фото', 'error');
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+    function renderPhotos() {
+      if (!photosList) return;
+      photosList.innerHTML = '';
+      if (!state.photos.length) {
+        const empty = document.createElement('div');
+        empty.className = 'admin-empty';
+        empty.textContent = 'Записей пока нет.';
+        photosList.appendChild(empty);
+        return;
+      }
+      state.photos.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'admin-item';
+        card.dataset.id = item.id;
+        if (item.thumbUrl) {
+          const preview = document.createElement('img');
+          preview.src = item.thumbUrl;
+          preview.alt = item.title || 'Превью';
+          preview.className = 'admin-photo-thumb';
+          card.appendChild(preview);
+        }
+        const header = document.createElement('header');
+        const titleStrong = document.createElement('strong');
+        titleStrong.textContent = item.title || 'Без названия';
+        header.appendChild(titleStrong);
+        if (item.fullUrl) {
+          const link = document.createElement('a');
+          link.href = item.fullUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.className = 'admin-btn ghost small';
+          link.textContent = 'Открыть';
+          header.appendChild(link);
+        }
+        card.appendChild(header);
+        const grid = document.createElement('div');
+        grid.className = 'admin-grid';
+        const titleLabel = document.createElement('label');
+        titleLabel.textContent = 'Название';
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleInput.maxLength = 80;
+        titleInput.value = item.title || '';
+        titleInput.dataset.field = 'title';
+        titleInput.addEventListener('input', () => { titleStrong.textContent = titleInput.value.trim() || 'Без названия'; });
+        titleLabel.appendChild(titleInput);
+        grid.appendChild(titleLabel);
+        const summaryLabel = document.createElement('label');
+        summaryLabel.textContent = 'Описание';
+        const summaryInput = document.createElement('textarea');
+        summaryInput.dataset.field = 'summary';
+        summaryInput.maxLength = 300;
+        summaryInput.value = item.summary || '';
+        summaryLabel.appendChild(summaryInput);
+        grid.appendChild(summaryLabel);
+        card.appendChild(grid);
+        const footer = document.createElement('footer');
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'admin-btn small';
+        saveBtn.dataset.action = 'save';
+        saveBtn.textContent = 'Сохранить';
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'admin-btn ghost small';
+        deleteBtn.dataset.action = 'delete';
+        deleteBtn.textContent = 'Удалить';
+        footer.append(saveBtn, deleteBtn);
+        card.appendChild(footer);
+        photosList.appendChild(card);
+      });
+    }
+    async function loadContacts(showLoader = true) {
+      if (!ensureSignedIn()) return;
+      if (showLoader) setLoading(true, 'Загрузка контактов…');
+      try {
+        const env = await ensureFirebaseEnv();
+        const snap = await getDoc(doc(env.db, 'settings', 'contacts'));
+        const data = snap.exists() ? (snap.data() || {}) : {};
+        state.contacts = data;
+        renderContacts(data);
+      } catch (err) {
+        console.error('loadContacts admin error', err);
+        toast('Ошибка загрузки контактов', 'error');
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+    function renderContacts(data = {}) {
+      if (companyInput) companyInput.value = data.company || '';
+      if (addressInput) addressInput.value = data.address || '';
+      if (hoursTextarea) {
+        const hours = Array.isArray(data.hours) ? data.hours : [];
+        hoursTextarea.value = hours.join('\n');
+      }
+      if (mapLabelInput) mapLabelInput.value = data.map?.label || '';
+      if (mapUrlInput) mapUrlInput.value = data.map?.url || '';
+      renderRepeater(phonesBody, Array.isArray(data.phones) ? data.phones : [], REPEATER_FIELDS.phones);
+      renderRepeater(emailsBody, Array.isArray(data.emails) ? data.emails : [], REPEATER_FIELDS.emails);
+      renderRepeater(websitesBody, Array.isArray(data.websites) ? data.websites : [], REPEATER_FIELDS.websites);
+      renderRepeater(messengersBody, Array.isArray(data.messengers) ? data.messengers : [], REPEATER_FIELDS.messengers);
+      ensureRepeaterHasRow(phonesBody, REPEATER_FIELDS.phones);
+      ensureRepeaterHasRow(emailsBody, REPEATER_FIELDS.emails);
+      ensureRepeaterHasRow(websitesBody, REPEATER_FIELDS.websites);
+      ensureRepeaterHasRow(messengersBody, REPEATER_FIELDS.messengers);
+    }
+    function collectContactsData() {
+      const company = (companyInput?.value || '').trim();
+      const address = (addressInput?.value || '').trim();
+      const hours = (hoursTextarea?.value || '').split('\n').map(line => line.trim()).filter(Boolean);
+      const mapLabel = (mapLabelInput?.value || '').trim();
+      const mapUrl = (mapUrlInput?.value || '').trim();
+      return {
+        company,
+        address,
+        phones: collectRepeater(phonesBody, REPEATER_FIELDS.phones),
+        emails: collectRepeater(emailsBody, REPEATER_FIELDS.emails),
+        websites: collectRepeater(websitesBody, REPEATER_FIELDS.websites),
+        messengers: collectRepeater(messengersBody, REPEATER_FIELDS.messengers),
+        hours,
+        map: mapLabel || mapUrl ? { label: mapLabel, url: mapUrl } : { label: '', url: '' }
+      };
+    }
+    async function loadAll(showLoader = true) {
+      if (!ensureSignedIn()) return;
+      if (showLoader) setLoading(true, 'Загрузка данных…');
+      try {
+        await Promise.all([
+          loadSections(false),
+          loadLiterature(false),
+          loadDocuments(false),
+          loadPhotos(false),
+          loadContacts(false)
+        ]);
+      } catch (err) {
+        console.error('loadAll error', err);
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+
+    if (menuRefreshBtn) menuRefreshBtn.addEventListener('click', () => loadSections(true));
+    if (literatureRefreshBtn) literatureRefreshBtn.addEventListener('click', () => loadLiterature(true));
+    if (documentsRefreshBtn) documentsRefreshBtn.addEventListener('click', () => loadDocuments(true));
+    if (photosRefreshBtn) photosRefreshBtn.addEventListener('click', () => loadPhotos(true));
+    if (contactsRefreshBtn) contactsRefreshBtn.addEventListener('click', () => loadContacts(true));
+
+    updatePublishStatus();
+    renderMenu();
+    renderLiterature();
+    renderDocuments();
+    renderPhotos();
+    renderContacts(state.contacts || {});
+    initFirebase();
+
   }
 </script>
 </body>
