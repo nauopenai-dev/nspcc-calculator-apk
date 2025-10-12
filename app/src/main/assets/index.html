@@ -790,9 +790,13 @@ function enableDismiss(backdrop, closeSelectors){
     return root;
   };
   const APP_CONFIG_ROOT=ensureAppConfig();
-  const refreshCurrentConfig=()=>{
-    APP_CONFIG_ROOT.current=deepMerge(cloneDeep(APP_CONFIG_ROOT.defaults.calculator), APP_CONFIG_ROOT.overrides||{});
-    try{ syncDeckChips(APP_CONFIG_ROOT.current); }catch(e){ console.warn('syncDeckChips failed during refresh', e); }
+  const refreshCurrentConfig = () => {
+    APP_CONFIG_ROOT.current = deepMerge(
+      cloneDeep(APP_CONFIG_ROOT.defaults.calculator),
+      APP_CONFIG_ROOT.overrides || {}
+    );
+    try { syncDeckChips(APP_CONFIG_ROOT.current); }
+    catch (e) { console.warn('syncDeckChips failed during refresh', e); }
     return APP_CONFIG_ROOT.current;
   };
   const getCfg=()=>cloneDeep(APP_CONFIG_ROOT.current||refreshCurrentConfig());
