@@ -71,17 +71,20 @@ textarea{min-height:90px;resize:vertical}
 .right{margin-left:auto}
 .hidden{display:none !important}
 
-/* ==== брендинг: логотип и типографика ==== */
-.brand-identity{display:flex;align-items:center;gap:14px;margin-bottom:6px;line-height:1.05;font-family:"Cormorant Garamond","Inter",serif;font-weight:700;font-size:20px;letter-spacing:.4px;color:#F4F0E5;white-space:normal;flex:1 1 auto;min-width:0}
-.brand-identity .brand-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.brand-identity .brand-text .brand-full{display:block}
-.brand-logo{display:block;width:clamp(110px,24vw,190px);max-width:100%;height:auto;flex-shrink:0;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
-.brand-subtitle{color:var(--muted);font-family:"Inter",system-ui,sans-serif;font-weight:400;font-size:13px}
-@media (max-width:720px){
-  .brand-identity{flex-direction:column;align-items:center;text-align:center;gap:12px}
-  .brand-identity .brand-text{align-items:center}
-  .brand-logo{width:clamp(140px,42vw,230px)}
+/* Бренд в шапке: адаптивная надпись NSPCC */
+.logo.brand{
+  display:inline-block;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-weight:800;
+  letter-spacing:.02em;
+  line-height:1;
+  white-space:nowrap;
+  font-size:clamp(20px,5vw,44px);
+  color:var(--brand-color, #0a7280);
+  text-decoration:none;
 }
+.logo.brand:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+header .logo.brand{flex:0 1 auto;min-width:0}
 
 
 
@@ -96,16 +99,9 @@ textarea{min-height:90px;resize:vertical}
   <div id="litCalcWrap">
   <div class="inline" style="display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:6px">
     <div style="display:flex;align-items:center;gap:8px">
-      <div class="brand-identity">
-        <img src="https://yuntian-deng-chatgpt.hf.space/file=40df31aff1af8124e6a9e13ce4b3705be3f6adc7715c5fe9092cf63ac9e30afe.png" alt="Nautilus Siberia Playing Cards Company" class="brand-logo">
-        <div class="brand-text">
-          <span class="brand-full"><span style="color:var(--gold)">Nautilus Siberia</span> Playing Cards Company</span>
-          <div class="brand-subtitle">расчёт тиража карт</div>
-        </div>
-      </div>
+      <a href="#litCalcWrap" class="logo brand" aria-label="NSPCC — на главную">NSPCC</a>
     </div>
     <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <span class="badge">Приоритет: каталог фабрики</span>
       <label class="small">USD→RUB</label>
       <input id="fx" type="text" inputmode="decimal" placeholder="напр. 81,55" style="width:120px">
       <button id="fxRefresh" class="btn secondary" data-link>Обновить</button>
