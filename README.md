@@ -75,6 +75,14 @@ settings (collection)
 
 Файлы лежат в `uploads/literature/{id}.pdf`, `uploads/photos/{id}_thumb.jpg`, `uploads/photos/{id}.jpg`, `uploads/documents/{id}.docx`. В документах можно хранить прямой download URL (`fileUrl`, `thumbUrl`, `fullUrl`, `docUrl`, `derivedPdfUrl`) или путь в бакете (`filePath`, `thumbPath`, `fullPath`, `docPath`, `derivedPdfPath`). В интерфейсе путь автоматически конвертируется в download URL через `getDownloadURL`.
 
+### Настройка админ-панели (Firebase Authentication)
+
+1. В консоли Firebase откройте раздел **Authentication → Sign-in method** и включите провайдер **Email/Password**.
+2. Создайте пользователя `naucards@yandex.ru` и задайте пароль `09090909` (пароль вводится вручную при входе в приложении).
+3. В `index.html` заполните объект `window.cfg.firebase` и при необходимости укажите `window.cfg.admin.email = "naucards@yandex.ru"`, чтобы адрес подставлялся в форму входа.
+4. Убедитесь, что подключены совместимые скрипты Firebase (`firebase-app-compat.js`, `firebase-auth-compat.js`, и т.д.) — ESM-импорты удалены.
+5. Примените правила безопасности Firestore/Storage из шага 7 только для этого пользователя (запись разрешена авторизованному администратору).
+
 ### Правила безопасности (для прототипа)
 
 ```

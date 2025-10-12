@@ -39,6 +39,8 @@ body{margin:0;background:radial-gradient(1200px 1200px at 20% 10%, #123923 0%, #
 #adminView{position:relative;z-index:1;max-width:1120px;margin:32px auto 96px;padding:0 16px 120px;color:#102718;font-family:"Inter",system-ui,sans-serif;display:none}
 #adminView[hidden]{display:none!important}
 .admin-shell{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(233,243,236,.96));border:1px solid rgba(15,50,28,.12);border-radius:18px;padding:24px 22px 28px;box-shadow:0 28px 60px rgba(6,14,10,.38);color:#0f2315}
+.admin-guest .admin-content{display:none!important}
+.admin-logged .admin-login-only{display:none!important}
 .admin-header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
 .admin-auth{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .admin-status{font-size:13px;color:#3a5142}
@@ -540,32 +542,27 @@ textarea{min-height:90px;resize:vertical}
     <div class="admin-header">
       <div>
         <h2 style="margin:0">Админ-панель</h2>
-        <div id="adminStatusLine" class="admin-status">Авторизация не выполнена</div>
+        <div id="adminStatus" class="admin-status">Авторизация не выполнена</div>
       </div>
       <div class="admin-auth">
         <button type="button" class="admin-btn secondary small" id="adminBack">← К клиенту</button>
-        <button type="button" class="admin-btn secondary small" id="adminLogout" hidden>Выйти</button>
+        <button type="button" class="admin-btn secondary small" id="adminLogoutBtn" hidden>Выйти</button>
       </div>
     </div>
     <div id="adminNotice" class="admin-status-box hidden"></div>
-    <section id="adminLoginSection">
-      <div class="admin-login-card">
-        <h3>Вход администратора</h3>
-        <form id="adminLoginForm">
-          <div class="admin-fieldset">
-            <label>Email
-              <input type="email" id="adminLoginEmail" autocomplete="username" required>
-            </label>
-            <label>Пароль
-              <input type="password" id="adminLoginPassword" autocomplete="current-password" placeholder="Введите пароль" required>
-            </label>
-          </div>
-          <button type="submit" class="admin-btn">Войти</button>
-        </form>
-        <div class="admin-muted">Пароль хранится только в Firebase Authentication. Введите его вручную при каждом входе.</div>
+    <div id="adminAuth" class="admin-login-only">
+      <div><strong>Вход в админ-панель</strong></div>
+      <div id="adminStatusText" style="margin:6px 0;">Статус: ожидает входа</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input id="adminEmail" type="email" placeholder="email" style="min-width:220px;">
+        <input id="adminPass"  type="password" placeholder="пароль" style="min-width:160px;">
+        <button id="adminLoginBtn" type="button">Войти</button>
+        <button id="adminLogoutBtnInline" type="button" hidden>Выйти</button>
       </div>
-    </section>
-    <section id="adminPanel" class="hidden">
+      <div id="adminLoginError" style="color:#b00020; margin-top:6px;" hidden></div>
+      <hr>
+    </div>
+    <section id="adminPanel" class="admin-content hidden">
       <nav class="admin-tabs" aria-label="Разделы админ-панели">
         <button type="button" class="admin-tab-btn active" data-tab-target="menu">Меню</button>
         <button type="button" class="admin-tab-btn" data-tab-target="literature">Литература</button>
@@ -2484,10 +2481,143 @@ document.getElementById('openWA').onclick = () =>
   showByHash();
 })();
 </script>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
-  import { getFirestore, collection, doc, query, orderBy, limit, startAfter, getDocs, getDoc, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
-  import { getStorage, ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-storage.js";
+<!-- Firebase compat (стабильно в WebView) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-storage-compat.js"></script>
+
+<script>
+(function(){
+  if (!window.firebase) {
+    console.error('[ADMIN] Firebase SDK failed to load.');
+    return;
+  }
+  const compat = {
+    initializeApp(config) {
+      if (firebase.apps && firebase.apps.length) {
+        return firebase.app();
+      }
+      return firebase.initializeApp(config);
+    },
+    getApps() {
+      return firebase.apps || [];
+    },
+    getApp() {
+      return firebase.app();
+    },
+    getAuth(app) {
+      return firebase.auth(app);
+    },
+    getFirestore(app) {
+      return firebase.firestore(app);
+    },
+    getStorage(app) {
+      return firebase.storage(app);
+    },
+    collection(db, path) {
+      return db.collection(path);
+    },
+    doc(db, path, id) {
+      if (typeof id === 'undefined') {
+        return db.doc(path);
+      }
+      return db.collection(path).doc(id);
+    },
+    query(ref, ...ops) {
+      return ops.reduce((acc, op) => (typeof op === 'function' ? op(acc) : acc), ref);
+    },
+    orderBy(field, dir = 'asc') {
+      return ref => ref.orderBy(field, dir);
+    },
+    limit(n) {
+      return ref => ref.limit(n);
+    },
+    startAfter(...args) {
+      return ref => ref.startAfter(...args);
+    },
+    getDocs(ref) {
+      return ref.get();
+    },
+    getDoc(ref) {
+      return ref.get();
+    },
+    addDoc(col, data) {
+      return col.add(data);
+    },
+    setDoc(ref, data, options) {
+      return options ? ref.set(data, options) : ref.set(data);
+    },
+    updateDoc(ref, data) {
+      return ref.update(data);
+    },
+    deleteDoc(ref) {
+      return ref.delete();
+    },
+    serverTimestamp() {
+      return firebase.firestore.FieldValue.serverTimestamp();
+    },
+    enableIndexedDbPersistence(db) {
+      if (db.enablePersistence) {
+        return db.enablePersistence();
+      }
+      return Promise.reject(new Error('Persistence unsupported'));
+    },
+    ref(storage, path) {
+      return storage.ref(path);
+    },
+    uploadBytes(storageRef, file, metadata) {
+      return storageRef.put(file, metadata);
+    },
+    getDownloadURL(storageRef) {
+      return storageRef.getDownloadURL();
+    },
+    deleteObject(storageRef) {
+      return storageRef.delete();
+    },
+    signInWithEmailAndPassword(auth, email, password) {
+      return auth.signInWithEmailAndPassword(email, password);
+    },
+    onAuthStateChanged(auth, cb) {
+      return auth.onAuthStateChanged(cb);
+    },
+    signOut(auth) {
+      return auth.signOut();
+    },
+    setPersistence(auth, persistence) {
+      return auth.setPersistence(persistence);
+    }
+  };
+  window.firebaseCompat = compat;
+  window.firebaseAuthPersistence = firebase.auth.Auth.Persistence;
+})();
+</script>
+
+<script>
+  (function() {
+    const compat = window.firebaseCompat;
+    if (!compat) {
+      console.warn('Firebase compat helpers not found. Public data disabled.');
+      return;
+    }
+    const {
+      initializeApp,
+      getApps,
+      getApp,
+      getFirestore,
+      getStorage,
+      collection,
+      doc,
+      query,
+      orderBy,
+      limit,
+      startAfter,
+      getDocs,
+      getDoc,
+      enableIndexedDbPersistence,
+      getDownloadURL,
+      ref
+    } = compat;
 
   const readyEvent = () => document.dispatchEvent(new CustomEvent('fb-ready'));
 
@@ -2683,15 +2813,47 @@ document.getElementById('openWA').onclick = () =>
       readyEvent();
     }
   }
+  })();
 </script>
-<script type="module">
-  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-auth.js";
-  import {
-    getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
-    serverTimestamp, getDocs, getDoc, query, orderBy
-  } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
-  import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-storage.js";
+
+<script>
+  (function() {
+    const compat = window.firebaseCompat;
+    if (!compat) {
+      console.warn('Firebase compat helpers not found. Admin panel disabled.');
+      return;
+    }
+    const {
+      initializeApp,
+      getApps,
+      getApp,
+      getAuth,
+      signInWithEmailAndPassword,
+      onAuthStateChanged,
+      signOut,
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      serverTimestamp,
+      getDocs,
+      getDoc,
+      query,
+      orderBy,
+      limit,
+      startAfter,
+      getStorage,
+      uploadBytes,
+      getDownloadURL,
+      deleteObject,
+      ref,
+      enableIndexedDbPersistence,
+      setPersistence
+    } = compat;
+    const AuthPersistence = window.firebaseAuthPersistence;
 
   const adminRoot = document.getElementById('adminView');
   if (!adminRoot) {
@@ -2702,14 +2864,17 @@ document.getElementById('openWA').onclick = () =>
     const mainContainer = document.querySelector('.container');
     const toastEl = document.getElementById('adminToast');
     const noticeEl = adminRoot.querySelector('#adminNotice');
-    const statusLine = adminRoot.querySelector('#adminStatusLine');
-    const loginSection = adminRoot.querySelector('#adminLoginSection');
+    const statusLine = adminRoot.querySelector('#adminStatus');
+    const statusText = document.getElementById('adminStatusText');
+    const errorBox = document.getElementById('adminLoginError');
+    const loginContainer = adminRoot.querySelector('#adminAuth');
     const panelSection = adminRoot.querySelector('#adminPanel');
     const loadingEl = adminRoot.querySelector('#adminLoading');
-    const loginForm = adminRoot.querySelector('#adminLoginForm');
-    const emailInput = adminRoot.querySelector('#adminLoginEmail');
-    const passwordInput = adminRoot.querySelector('#adminLoginPassword');
-    const logoutBtn = adminRoot.querySelector('#adminLogout');
+    const emailInput = adminRoot.querySelector('#adminEmail');
+    const passwordInput = adminRoot.querySelector('#adminPass');
+    const loginBtn = adminRoot.querySelector('#adminLoginBtn');
+    const logoutBtn = adminRoot.querySelector('#adminLogoutBtn');
+    const logoutBtnInline = adminRoot.querySelector('#adminLogoutBtnInline');
     const backBtn = adminRoot.querySelector('#adminBack');
     const publishStatusEl = adminRoot.querySelector('#adminPublishStatus');
     const menuList = adminRoot.querySelector('#adminMenuList');
@@ -2753,6 +2918,11 @@ document.getElementById('openWA').onclick = () =>
       initialLoaded: false
     };
 
+    document.documentElement.classList.add('admin-guest');
+    if (!window.__ADMIN_STATUS__) {
+      window.__ADMIN_STATUS__ = 'INIT_PENDING';
+    }
+
     const fileLimitMb = Number(cfg?.files?.maxSizeMb) || 20;
     const sizeLabel = Number.isInteger(fileLimitMb) ? fileLimitMb.toFixed(0) : fileLimitMb.toFixed(1);
     const MAX_FILE_SIZE = fileLimitMb * 1024 * 1024;
@@ -2795,12 +2965,30 @@ document.getElementById('openWA').onclick = () =>
       noticeEl.classList.add('hidden');
     }
     function disableLogin() {
-      if (!loginForm) return;
-      loginForm.querySelectorAll('input,button').forEach(el => { el.disabled = true; });
+      [emailInput, passwordInput, loginBtn].forEach(el => { if (el) el.disabled = true; });
     }
     function enableLogin() {
-      if (!loginForm) return;
-      loginForm.querySelectorAll('input,button').forEach(el => { el.disabled = false; });
+      [emailInput, passwordInput, loginBtn].forEach(el => { if (el) el.disabled = false; });
+    }
+    function showAuthError(err) {
+      const code = err?.code || 'auth/unknown';
+      const msg = err?.message || String(err || '');
+      console.error('[ADMIN][LOGIN] error:', code, msg);
+      if (errorBox) {
+        const map = {
+          'auth/invalid-credential': 'Неверная почта или пароль.',
+          'auth/user-not-found': 'Пользователь не найден.',
+          'auth/wrong-password': 'Неверный пароль.',
+          'auth/too-many-requests': 'Слишком много попыток. Попробуйте позже.',
+          'auth/network-request-failed': 'Ошибка сети. Проверьте интернет.'
+        };
+        const text = map[code] || (`Ошибка: ${code.replace('auth/', '')}`);
+        errorBox.textContent = text;
+        errorBox.hidden = false;
+      }
+      if (statusText) {
+        statusText.textContent = `Статус: ошибка (${code})`;
+      }
     }
     function toast(message, variant = 'info') {
       if (!toastEl) return;
@@ -2861,18 +3049,21 @@ document.getElementById('openWA').onclick = () =>
       if (firebaseConfigInvalid()) {
         const err = new Error('Firebase config missing');
         err.code = 'no-config';
+        window.__ADMIN_STATUS__ = 'NO_CONFIG';
         throw err;
       }
       if (window.FB_ENV?.app) {
         state.env = window.FB_ENV;
-        return state.env;
+      } else {
+        const apps = getApps();
+        const app = apps.length ? getApp() : initializeApp(cfg.firebase);
+        const env = { app, db: getFirestore(app), storage: getStorage(app), auth: getAuth(app) };
+        window.FB_ENV = env;
+        state.env = env;
       }
-      const apps = getApps();
-      const app = apps.length ? getApp() : initializeApp(cfg.firebase);
-      const env = { app, db: getFirestore(app), storage: getStorage(app) };
-      window.FB_ENV = env;
-      state.env = env;
-      return env;
+      window.__fb = state.env;
+      window.__ADMIN_STATUS__ = 'INIT';
+      return state.env;
     }
     function ensureSignedIn() {
       if (!state.env) {
@@ -3010,44 +3201,40 @@ document.getElementById('openWA').onclick = () =>
       });
     }
 
-    if (loginForm) {
-      loginForm.addEventListener('submit', async e => {
-        e.preventDefault();
+    if (loginBtn) {
+      loginBtn.addEventListener('click', async () => {
+        if (errorBox) errorBox.hidden = true;
         const email = (emailInput?.value || '').trim();
         const password = passwordInput?.value || '';
         if (!email || !password) {
-          toast('Введите email и пароль', 'error');
+          showAuthError({ code: 'auth/invalid-credential' });
           return;
         }
         if (statusLine) statusLine.textContent = 'Выполняется вход…';
+        if (statusText) statusText.textContent = 'Статус: выполняется вход…';
         disableLogin();
         try {
           const env = await ensureFirebaseEnv();
-          authInstance = getAuth(env.app);
+          authInstance = env.auth || getAuth(env.app);
           await signInWithEmailAndPassword(authInstance, email, password);
+          console.log('[ADMIN] Signed in as', email);
           toast('Вход выполнен', 'success');
         } catch (err) {
-          console.error('admin login error', err);
           enableLogin();
           if (statusLine) statusLine.textContent = 'Ошибка входа';
-          const code = err?.code || '';
-          if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
-            toast('Неверный пароль', 'error');
-          } else if (code === 'auth/user-not-found') {
-            toast('Пользователь не найден', 'error');
-          } else {
-            toast('Не удалось выполнить вход', 'error');
-          }
+          showAuthError(err);
+          toast('Не удалось выполнить вход', 'error');
         }
       });
     }
 
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', async () => {
+    const bindLogout = (btn) => {
+      if (!btn) return;
+      btn.addEventListener('click', async () => {
         if (!authInstance) {
           try {
             const env = await ensureFirebaseEnv();
-            authInstance = getAuth(env.app);
+            authInstance = env.auth || getAuth(env.app);
           } catch (err) {
             console.error('logout init error', err);
             toast('Firebase не инициализирован', 'error');
@@ -3062,7 +3249,9 @@ document.getElementById('openWA').onclick = () =>
           toast('Не удалось выйти', 'error');
         }
       });
-    }
+    };
+    bindLogout(logoutBtn);
+    bindLogout(logoutBtnInline);
 
     if (publishBtn) {
       publishBtn.addEventListener('click', async () => {
@@ -3113,13 +3302,20 @@ document.getElementById('openWA').onclick = () =>
 
     async function handleAuthChange(user) {
       state.user = user;
+      const rootHtml = document.documentElement;
       if (user) {
+        window.__ADMIN_STATUS__ = 'LOGGED';
         hideNotice();
         if (statusLine) statusLine.textContent = `Вы вошли как ${user.email || ''}`;
+        if (statusText) statusText.textContent = `Статус: вошли как ${user.email || 'admin'}`;
         if (logoutBtn) logoutBtn.hidden = false;
-        if (loginSection) loginSection.hidden = true;
+        if (logoutBtnInline) logoutBtnInline.hidden = false;
         if (panelSection) panelSection.classList.remove('hidden');
         if (passwordInput) passwordInput.value = '';
+        if (errorBox) errorBox.hidden = true;
+        enableLogin();
+        rootHtml.classList.add('admin-logged');
+        rootHtml.classList.remove('admin-guest');
         if (!state.initialLoaded) {
           state.initialLoaded = true;
           try {
@@ -3128,13 +3324,20 @@ document.getElementById('openWA').onclick = () =>
             console.error('admin loadAll error', err);
           }
         }
+        console.log('[ADMIN] Auth state: LOGGED');
       } else {
+        window.__ADMIN_STATUS__ = window.__ADMIN_STATUS__ === 'NO_CONFIG' ? 'NO_CONFIG' : 'GUEST';
         if (statusLine) statusLine.textContent = 'Авторизация не выполнена';
+        if (statusText) statusText.textContent = 'Статус: не авторизован';
         if (logoutBtn) logoutBtn.hidden = true;
+        if (logoutBtnInline) logoutBtnInline.hidden = true;
         if (panelSection) panelSection.classList.add('hidden');
-        if (loginSection) loginSection.hidden = false;
+        if (errorBox) errorBox.hidden = true;
         enableLogin();
         state.initialLoaded = false;
+        rootHtml.classList.add('admin-guest');
+        rootHtml.classList.remove('admin-logged');
+        console.log('[ADMIN] Auth state: GUEST');
       }
       updatePublishStatus();
     }
@@ -3143,7 +3346,30 @@ document.getElementById('openWA').onclick = () =>
       enableLogin();
       try {
         const env = await ensureFirebaseEnv();
-        authInstance = getAuth(env.app);
+        authInstance = env.auth || getAuth(env.app);
+        if (setPersistence && AuthPersistence) {
+          let persistenceApplied = false;
+          try {
+            await setPersistence(authInstance, AuthPersistence.LOCAL);
+            persistenceApplied = true;
+          } catch (errLocal) {
+            try {
+              await setPersistence(authInstance, AuthPersistence.SESSION);
+              persistenceApplied = true;
+            } catch (errSession) {
+              try {
+                await setPersistence(authInstance, AuthPersistence.NONE);
+                persistenceApplied = true;
+              } catch (errNone) {
+                console.warn('[ADMIN] Auth persistence fallback failed', errNone);
+              }
+            }
+          }
+          if (persistenceApplied) {
+            console.log('[ADMIN] Auth persistence set (with fallback).');
+          }
+        }
+        window.__ADMIN_STATUS__ = 'READY';
         onAuthStateChanged(authInstance, user => { handleAuthChange(user); });
       } catch (err) {
         console.error('Admin Firebase init error', err);
@@ -3152,6 +3378,9 @@ document.getElementById('openWA').onclick = () =>
         } else {
           showNotice('Не удалось инициализировать Firebase: ' + (err.message || err));
         }
+        if (statusText) statusText.textContent = 'Статус: Firebase не инициализировался';
+        window.__ADMIN_STATUS__ = err?.code === 'no-config' ? 'NO_CONFIG' : 'INIT_ERROR';
+        showAuthError(err);
         disableLogin();
       }
     }
@@ -4273,7 +4502,26 @@ document.getElementById('openWA').onclick = () =>
     initFirebase();
 
   }
+  })();
 </script>
+
+<script>
+(async function(){
+  const box = document.getElementById('adminStatusText');
+  try {
+    await fetch('https://www.gstatic.com/generate_204', { mode: 'no-cors' });
+    console.log('[ADMIN] Network OK');
+  } catch (err) {
+    console.warn('[ADMIN] Network check failed', err);
+  }
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  const status = window.__ADMIN_STATUS__;
+  if (!window.__fb && box && status !== 'READY' && status !== 'LOGGED' && status !== 'GUEST') {
+    box.textContent = 'Статус: Firebase не инициализировался (нет cfg или ошибка загрузки SDK).';
+  }
+})();
+</script>
+
 </body>
 </html>
 
