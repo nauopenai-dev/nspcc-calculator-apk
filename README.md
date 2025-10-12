@@ -12,5 +12,8 @@ This project wraps your HTML calculator into an Android WebView app.
 2. The provided workflow `.github/workflows/android.yml` builds a Debug APK.
 3. Download the artifact from the Actions run.
 
+### CI Firebase (optional)
+If your build needs Firebase services, create a repository secret `FIREBASE_JSON_BASE64` that contains the Base64-encoded contents of your `google-services.json`. The workflow will restore it into `app/src/debug/google-services.json`. When the secret is not defined, the CI run skips Firebase setup and still succeeds.
+
 ## Replace HTML
 Put your file at `app/src/main/assets/index.html` (already added).
