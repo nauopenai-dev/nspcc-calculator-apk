@@ -34,6 +34,7 @@ body{margin:0;background:radial-gradient(1200px 1200px at 20% 10%, #123923 0%, #
 .net-banner-btn:disabled{opacity:.5;cursor:not-allowed}
 .section-status{margin:12px 0;padding:14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--muted);font-size:14px;line-height:1.4}
 .section-status.error{color:#fbd5c5;background:rgba(255,79,79,.12);border-color:rgba(255,79,79,.25)}
+.section-status.success{color:#d4f2d8;background:rgba(38,137,83,.16);border-color:rgba(38,137,83,.28)}
 .section-status.offline{color:#ffe2b5;background:rgba(255,193,79,.12);border-color:rgba(255,193,79,.25)}
 .section-status a{color:inherit;text-decoration:underline}
 h1{margin:8px 0 12px;font-size:24px;color:#F4F0E5;text-align:center;font-family:"Cormorant Garamond","Inter",serif;letter-spacing:.2px}
@@ -408,7 +409,7 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
   <div class="modal config-modal" role="document">
     <button class="x" id="calcConfigClose" aria-label="Закрыть">✕</button>
     <h3>Настройка расчётов</h3>
-    <div id="calcConfigError" class="section-status error hidden"></div>
+    <div id="calcConfigError" class="section-status hidden"></div>
     <div class="config-sections">
       <section class="config-section" aria-labelledby="cfgMaterialsTitle">
         <h4 id="cfgMaterialsTitle">Материалы</h4>
@@ -636,7 +637,11 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
     </div>
     <div class="actions">
       <button id="calcConfigApply" class="btn" type="button">Применить</button>
+      <button id="calcConfigExport" class="btn secondary" type="button">Экспорт JSON</button>
+      <button id="calcConfigImport" class="btn secondary" type="button">Импорт JSON</button>
+      <button id="calcConfigReset" class="btn ghost" type="button">Сброс к дефолтам</button>
       <button id="calcConfigCancel" class="btn ghost" type="button">Отмена</button>
+      <input id="configImportFile" type="file" accept="application/json" class="hidden" aria-hidden="true">
     </div>
   </div>
 </div>
@@ -1610,6 +1615,219 @@ document.getElementById('openWA').onclick = () =>
     const deckTBody=$('calcDeckTable')?.querySelector('tbody');
     const boxBodies={};
     BOX_FORMS.forEach(b=>{const tbl=$(`boxTable-${b.id}`); if(tbl) boxBodies[b.id]=tbl.querySelector('tbody');});
+    const importInput=$('configImportFile');
+    const getMenuApi=()=>window.NSPCC_MENU_API||null;
+    const MENU_STORAGE_KEY='nspcc.menu.items';
+
+    function clearConfigStatus(){
+      if(!configError) return;
+      configError.classList.add('hidden');
+      configError.classList.remove('error','success');
+      configError.textContent='';
+      configError.innerHTML='';
+    }
+
+    function setConfigStatus(message,type='error',isHtml=false){
+      if(!configError) return;
+      configError.classList.remove('hidden','error','success');
+      if(type==='success'){ configError.classList.add('success'); }
+      else { configError.classList.add('error'); }
+      if(isHtml){ configError.innerHTML=message; }
+      else { configError.textContent=message; }
+    }
+
+    function renderAllSections(cfg){
+      renderPaper(cfg);
+      renderPlastic(cfg);
+      renderCoatings(cfg);
+      renderDecks(cfg);
+      renderBoxes(cfg);
+      renderYellow(cfg);
+      renderLogistics(cfg);
+    }
+
+    function getMenuExportData(){
+      const api=getMenuApi();
+      if(api && typeof api.getItems==='function'){
+        try{
+          const items=api.getItems();
+          return Array.isArray(items)?JSON.parse(JSON.stringify(items)):[];
+        }catch(err){
+          console.warn('Menu export error via API', err);
+        }
+      }
+      try{
+        const raw=localStorage.getItem(MENU_STORAGE_KEY);
+        if(raw){
+          const parsed=JSON.parse(raw);
+          if(Array.isArray(parsed)) return parsed;
+        }
+      }catch(err){
+        console.warn('Menu export fallback error', err);
+      }
+      return [];
+    }
+
+    function applyMenuImport(items){
+      if(!Array.isArray(items)) return false;
+      const api=getMenuApi();
+      if(api && typeof api.setItems==='function'){
+        try{
+          api.setItems(items);
+          return true;
+        }catch(err){
+          console.warn('Menu import error via API', err);
+          return false;
+        }
+      }
+      try{
+        localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(items));
+        return true;
+      }catch(err){
+        console.warn('Menu import fallback error', err);
+        return false;
+      }
+    }
+
+    function resetMenuToDefaults(){
+      const api=getMenuApi();
+      if(api && typeof api.resetToDefaults==='function'){
+        try{
+          api.resetToDefaults();
+          return true;
+        }catch(err){
+          console.warn('Menu reset error via API', err);
+          return false;
+        }
+      }
+      try{
+        localStorage.removeItem(MENU_STORAGE_KEY);
+        return true;
+      }catch(err){
+        console.warn('Menu reset fallback error', err);
+        return false;
+      }
+    }
+
+    function buildExportPayload(){
+      const defaults=cloneDeep(APP_CONFIG_ROOT?.defaults?.calculator||{});
+      const overrides=cloneDeep(APP_CONFIG_ROOT?.overrides||{});
+      const current=getCfg();
+      return {
+        version:1,
+        exported_at:new Date().toISOString(),
+        calculator:{defaults, overrides, current},
+        menu:{items:getMenuExportData()}
+      };
+    }
+
+    function downloadJson(filename, content){
+      const blob=new Blob([content],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=url;
+      link.download=filename;
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(()=>{
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      },0);
+    }
+
+    function handleExport(){
+      try{
+        const payload=buildExportPayload();
+        const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+        downloadJson(`nspcc-config-${stamp}.json`, JSON.stringify(payload,null,2));
+        setConfigStatus('Текущие настройки сохранены в JSON.', 'success');
+      }catch(err){
+        console.error('Config export failed', err);
+        setConfigStatus('Не удалось подготовить экспорт настроек.', 'error');
+      }
+    }
+
+    function triggerImportDialog(){
+      if(importInput){
+        importInput.value='';
+        importInput.click();
+      }
+    }
+
+    function applyImportedConfigPayload(data){
+      if(!data || typeof data!=='object') throw new Error('Некорректный JSON.');
+      let applied=false;
+      if(data.calculator!==undefined){
+        const section=data.calculator;
+        let overrides=null;
+        if(section && typeof section==='object'){
+          if(section.overrides && typeof section.overrides==='object'){ overrides=section.overrides; }
+          else if(section.current && typeof section.current==='object'){ overrides=section.current; }
+          else if(section.defaults && typeof section.defaults==='object' && Object.keys(section).length===1){ overrides=null; }
+          else if(!Array.isArray(section)){ overrides=section; }
+        } else if(section===null){
+          overrides=null;
+        }
+        if(overrides===null){
+          applyConfig(null);
+          applied=true;
+        } else if(overrides && typeof overrides==='object' && !Array.isArray(overrides)){
+          applyConfig(overrides);
+          applied=true;
+        }
+      }
+      if(data.menu!==undefined){
+        const section=data.menu;
+        let items=null;
+        if(Array.isArray(section)){ items=section; }
+        else if(section && typeof section==='object' && Array.isArray(section.items)){ items=section.items; }
+        else if(section===null){ items=null; }
+        if(items===null){
+          if(resetMenuToDefaults()) applied=true;
+        } else if(items){
+          if(applyMenuImport(items)) applied=true;
+          else throw new Error('Не удалось сохранить пункты меню.');
+        }
+      }
+      if(!applied) throw new Error('Файл не содержит поддерживаемых настроек.');
+      const refreshed=getCfg();
+      renderAllSections(refreshed);
+      syncDeckChips(refreshed);
+      calc();
+    }
+
+    function handleImportFile(event){
+      const file=event?.target?.files?.[0];
+      if(!file) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const parsed=JSON.parse(String(reader.result||'{}'));
+          applyImportedConfigPayload(parsed);
+          setConfigStatus('Импорт настроек выполнен.', 'success');
+        }catch(err){
+          console.error('Config import failed', err);
+          setConfigStatus(err.message||'Не удалось импортировать настройки.', 'error');
+        }
+      };
+      reader.onerror=()=>{
+        console.error('Config import read error', reader.error);
+        setConfigStatus('Не удалось прочитать файл настроек.', 'error');
+      };
+      reader.readAsText(file,'utf-8');
+      if(event?.target) event.target.value='';
+    }
+
+    function handleReset(){
+      if(!confirm('Сбросить настройки калькулятора и меню к значениям по умолчанию?')) return;
+      applyConfig(null);
+      resetMenuToDefaults();
+      const refreshed=getCfg();
+      renderAllSections(refreshed);
+      syncDeckChips(refreshed);
+      calc();
+      setConfigStatus('Настройки сброшены к дефолтам.', 'success');
+    }
 
     function createInput(type,{step,min,max,placeholder}={}){
       const input=document.createElement('input');
@@ -2011,14 +2229,8 @@ document.getElementById('openWA').onclick = () =>
 
     function openConfig(){
       const cfg=getCfg();
-      configError.classList.add('hidden');
-      renderPaper(cfg);
-      renderPlastic(cfg);
-      renderCoatings(cfg);
-      renderDecks(cfg);
-      renderBoxes(cfg);
-      renderYellow(cfg);
-      renderLogistics(cfg);
+      clearConfigStatus();
+      renderAllSections(cfg);
       showModal(configModal);
     }
 
@@ -2035,13 +2247,12 @@ document.getElementById('openWA').onclick = () =>
       collectLogistics(next);
       if(errors.length){
         if(configError){
-          configError.innerHTML='<b>Исправьте ошибки:</b><br>'+errors.map(e=>'• '+e).join('<br>');
-          configError.classList.remove('hidden');
+          setConfigStatus('<b>Исправьте ошибки:</b><br>'+errors.map(e=>'• '+e).join('<br>'), 'error', true);
           configError.scrollIntoView({behavior:'smooth',block:'start'});
         }
         return;
       }
-      if(configError) configError.classList.add('hidden');
+      clearConfigStatus();
       syncDeckChips(next);
       applyConfig(next);
       hideModal(configModal);
@@ -2054,6 +2265,10 @@ document.getElementById('openWA').onclick = () =>
     $('calcDeckAdd')?.addEventListener('click',()=>addDeckRow({}));
     document.querySelectorAll('[data-box-add]').forEach(btn=>btn.addEventListener('click',()=>addBoxRow(btn.dataset.boxAdd,{})));
     $('calcConfigApply')?.addEventListener('click',applyConfigModal);
+    $('calcConfigExport')?.addEventListener('click',handleExport);
+    $('calcConfigImport')?.addEventListener('click',triggerImportDialog);
+    importInput?.addEventListener('change',handleImportFile);
+    $('calcConfigReset')?.addEventListener('click',handleReset);
     $('calcConfigCancel')?.addEventListener('click',()=>hideModal(configModal));
     enableDismiss(configModal, ['#calcConfigClose','#calcConfigCancel']);
   }
@@ -2283,6 +2498,58 @@ document.getElementById('openWA').onclick = () =>
 
   renderDrawer();
   renderEditor();
+
+  function cloneMenuItems(){
+    return menuItems.map(item=>({
+      id:item.id,
+      title:item.title,
+      hash:item.hash,
+      visible:item.visible,
+      order:item.order
+    }));
+  }
+
+  function replaceMenuItems(items){
+    if(!Array.isArray(items)) throw new Error('Menu payload должен быть массивом.');
+    existingIds.clear();
+    menuItems=items.map((item,idx)=>createItem(item, idx));
+    sortInPlace();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(menuItems)); }
+    catch(err){ console.warn('Menu replace storage error', err); }
+    renderDrawer();
+    renderEditor();
+    clearStatus();
+    return cloneMenuItems();
+  }
+
+  function resetMenuItemsToDefaults(){
+    existingIds.clear();
+    menuItems=DEFAULTS.map((item,idx)=>createItem(item, idx));
+    sortInPlace();
+    try{ localStorage.removeItem(STORAGE_KEY); }
+    catch(err){ console.warn('Menu reset storage error', err); }
+    renderDrawer();
+    renderEditor();
+    clearStatus();
+    return cloneMenuItems();
+  }
+
+  function defaultMenuSnapshot(){
+    return DEFAULTS.map((item,idx)=>({
+      id:item.id || `default-${idx}`,
+      title:(item.title ?? '').toString().trim(),
+      hash:sanitizeHash(item.hash),
+      visible:item.visible !== false,
+      order:idx
+    }));
+  }
+
+  window.NSPCC_MENU_API={
+    getItems:()=>cloneMenuItems(),
+    setItems:(items)=>replaceMenuItems(items),
+    resetToDefaults:()=>resetMenuItemsToDefaults(),
+    getDefaults:()=>defaultMenuSnapshot()
+  };
 
   if (editorList){
     editorList.addEventListener('input', (event) => {
