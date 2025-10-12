@@ -1064,8 +1064,6 @@ function enableDismiss(backdrop, closeSelectors){
   }
   function validateBeforeSend(){const miss=[]; if(!document.getElementById('email').value)miss.push('E-mail'); if(!document.getElementById('subject').value)miss.push('Тема'); if(!document.getElementById('phone').value)miss.push('Телефон'); if(!document.getElementById('city').value)miss.push('Город'); if(!document.getElementById('consent').checked)miss.push('Согласие'); if(miss.length){alert('Заполните обязательные поля:\n- '+miss.join('\n- ')); return false;} return true;}
 
-  function openApprove(){ calc(); document.getElementById('summaryText').textContent=buildSummary(); showModal(document.getElementById('approveModal')); document.getElementById('copyOk').style.display='none'; }
-  document.getElementById('copyBtn').onclick=async ()=>{ const text=document.getElementById('summaryText').textContent; const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); let ok=false; try{ok=document.execCommand('copy');}catch(e){ok=false;} document.body.removeChild(ta); if(!ok && navigator.clipboard){ try{await navigator.clipboard.writeText(text); ok=true;}catch(e){} } if(ok){document.getElementById('copyOk').style.display=''; setTimeout(()=>document.getElementById('copyOk').style.display='none',1200);} };
 function openApprove() {
   calc();
   document.getElementById('summaryText').textContent = buildSummary();
