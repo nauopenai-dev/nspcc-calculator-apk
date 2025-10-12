@@ -126,6 +126,34 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
 .admin-head{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:2;background:rgba(9,26,16,.92);backdrop-filter:saturate(120%) blur(6px);-webkit-backdrop-filter:saturate(120%) blur(6px);margin:0 -4px 12px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.10);border-radius:12px}
 .admin-textarea{width:100%;box-sizing:border-box}
 
+/* ===== Admin tabs ===== */
+.admin-tabs{
+  display:flex; gap:8px; align-items:flex-end; margin:8px 0 10px;
+  overflow-x:auto; padding-bottom:4px;
+}
+.admin-tab{
+  appearance:none; border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg, var(--btn,#18412C), #123323);
+  color:#e9f2ea; font-weight:700; font-size:14px;
+  padding:10px 14px; border-top-left-radius:12px; border-top-right-radius:12px;
+  cursor:pointer; white-space:nowrap;
+}
+.admin-tab:hover{ filter:brightness(1.05); }
+.admin-tab.active{
+  background:linear-gradient(180deg, var(--acc), #e0c179);
+  color:#072213; border-color: rgba(230,194,102,.55);
+  box-shadow:0 6px 16px rgba(230,194,102,.18);
+}
+.admin-tab:focus-visible{outline:2px solid var(--acc); outline-offset:2px}
+
+/* панели вкладок */
+.admin-tabpanel{
+  background:rgba(9,26,16,.70);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:12px; padding:12px; margin-top:-2px;
+}
+.admin-tabpanel.hidden{ display:none !important; }
+
 /* локальный скролл у каждого подраздела */
 #adminPanel [data-tab-panel="calculations"] .admin-subsection.admin-scrollbox{
   max-height: clamp(240px, 55dvh, 420px);
@@ -483,243 +511,258 @@ html, body, .container{ overflow-x: hidden; }
 </div>
 
 <div id="calcConfigModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-  <div class="modal config-modal" role="document">
+  <div class="modal config-modal" role="document" id="adminPanel">
     <button class="x" id="calcConfigClose" aria-label="Закрыть">✕</button>
     <h3>Настройка расчётов</h3>
-    <div id="calcConfigError" class="section-status error hidden"></div>
-    <div class="config-sections">
-      <section class="config-section" aria-labelledby="cfgMaterialsTitle">
-        <h4 id="cfgMaterialsTitle">Материалы</h4>
-        <h5>Бумага</h5>
-        <table id="calcPaperTable" class="config-table" aria-describedby="paperHint">
-          <thead>
-            <tr>
-              <th scope="col">Мин. г/м²</th>
-              <th scope="col">Макс. г/м²</th>
-              <th scope="col">Экв. плотность</th>
-              <th scope="col">Толщина, мм</th>
-              <th scope="col" class="config-actions" aria-label="Удалить"></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <button id="calcPaperAdd" class="config-add-row" type="button">+ Строка</button>
-        <div id="paperHint" class="config-hint">Диапазон плотности задаётся в граммах на квадратный метр. Эквивалентная плотность используется в расчётах веса карт.</div>
-        <h5>Пластик</h5>
-        <div class="config-inline">
-          <label for="plasticBaseMultiplier">Базовый множитель цены</label>
-          <div class="config-field"><input id="plasticBaseMultiplier" type="number" inputmode="decimal" step="0.01" min="0"></div>
-          <label for="plasticDefaultThickness">Толщина по умолчанию, мм</label>
-          <div class="config-field"><input id="plasticDefaultThickness" type="number" inputmode="decimal" step="0.01" min="0"></div>
-          <label for="plasticDensity">Плотность материала (г/см³)</label>
-          <div class="config-field"><input id="plasticDensity" type="number" inputmode="decimal" step="0.01" min="0"></div>
-        </div>
-        <table id="calcPlasticTable" class="config-table" aria-describedby="plasticHint">
-          <thead>
-            <tr>
-              <th scope="col">Толщина, мм</th>
-              <th scope="col">Множитель к цене</th>
-              <th scope="col" class="config-actions" aria-label="Удалить"></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <button id="calcPlasticAdd" class="config-add-row" type="button">+ Строка</button>
-        <div id="plasticHint" class="config-hint">Для каждого варианта толщины укажите коэффициент изменения цены относительно базовой.</div>
-        <h5>Покрытия</h5>
-        <table id="calcCoatingTable" class="config-table" aria-describedby="coatingHint">
-          <thead>
-            <tr>
-              <th scope="col">ID</th>
-              <th scope="col">Название</th>
-              <th scope="col">Наценка, %</th>
-              <th scope="col" class="config-actions" aria-label="Удалить"></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <button id="calcCoatingAdd" class="config-add-row" type="button">+ Строка</button>
-        <div id="coatingHint" class="config-hint">ID покрытия должен совпадать со значением в форме расчёта (например, matte, gloss, linen).</div>
-      </section>
-
-      <section class="config-section" aria-labelledby="cfgDecksTitle">
-        <h4 id="cfgDecksTitle">Типы колод</h4>
-        <table id="calcDeckTable" class="config-table" aria-describedby="deckHint">
-          <thead>
-            <tr>
-              <th scope="col">Код</th>
-              <th scope="col">Название</th>
-              <th scope="col">Ширина, мм</th>
-              <th scope="col">Высота, мм</th>
-              <th scope="col">Карт по умолчанию</th>
-              <th scope="col">Вес / карта, г</th>
-              <th scope="col" class="config-actions" aria-label="Удалить"></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <button id="calcDeckAdd" class="config-add-row" type="button">+ Строка</button>
-        <div id="deckHint" class="config-hint">Вес одной карты используется для расчёта массы колоды. Если значение не задано, применяется расчёт по площади и плотности.</div>
-      </section>
-
-      <section class="config-section" aria-labelledby="cfgBoxesTitle">
-        <h4 id="cfgBoxesTitle">Коробки</h4>
-        <div class="config-hint">Для каждого типа задайте ID шаблона (используется во внутренних таблицах) и параметры по форматам.</div>
-        <div class="config-subsection" data-box="standard">
-          <h5>Стандартная</h5>
-          <div class="config-inline">
-            <label for="boxTypeId-standard">ID шаблона</label>
-            <div class="config-field"><input id="boxTypeId-standard" type="text"></div>
-          </div>
-          <table id="boxTable-standard" class="config-table">
-            <thead>
-              <tr>
-                <th scope="col">Формат</th>
-                <th scope="col">Вес, г</th>
-                <th scope="col">Ширина, мм</th>
-                <th scope="col">Длина, мм</th>
-                <th scope="col">Высота, мм</th>
-                <th scope="col" class="config-actions" aria-label="Удалить"></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-          <button class="config-add-row" type="button" data-box-add="standard">+ Строка</button>
-        </div>
-        <div class="config-subsection" data-box="lidbase">
-          <h5>Крышка-дно</h5>
-          <div class="config-inline">
-            <label for="boxTypeId-lidbase">ID шаблона</label>
-            <div class="config-field"><input id="boxTypeId-lidbase" type="text"></div>
-          </div>
-          <table id="boxTable-lidbase" class="config-table">
-            <thead>
-              <tr>
-                <th scope="col">Формат</th>
-                <th scope="col">Вес, г</th>
-                <th scope="col">Ширина, мм</th>
-                <th scope="col">Длина, мм</th>
-                <th scope="col">Высота, мм</th>
-                <th scope="col" class="config-actions" aria-label="Удалить"></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-          <button class="config-add-row" type="button" data-box-add="lidbase">+ Строка</button>
-        </div>
-        <div class="config-subsection" data-box="magnet">
-          <h5>Магнитная крышка</h5>
-          <div class="config-inline">
-            <label for="boxTypeId-magnet">ID шаблона</label>
-            <div class="config-field"><input id="boxTypeId-magnet" type="text"></div>
-          </div>
-          <table id="boxTable-magnet" class="config-table">
-            <thead>
-              <tr>
-                <th scope="col">Формат</th>
-                <th scope="col">Вес, г</th>
-                <th scope="col">Ширина, мм</th>
-                <th scope="col">Длина, мм</th>
-                <th scope="col">Высота, мм</th>
-                <th scope="col" class="config-actions" aria-label="Удалить"></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-          <button class="config-add-row" type="button" data-box-add="magnet">+ Строка</button>
-        </div>
-        <div class="config-subsection" data-box="sliding">
-          <h5>Выдвижная</h5>
-          <div class="config-inline">
-            <label for="boxTypeId-sliding">ID шаблона</label>
-            <div class="config-field"><input id="boxTypeId-sliding" type="text"></div>
-          </div>
-          <table id="boxTable-sliding" class="config-table">
-            <thead>
-              <tr>
-                <th scope="col">Формат</th>
-                <th scope="col">Вес, г</th>
-                <th scope="col">Ширина, мм</th>
-                <th scope="col">Длина, мм</th>
-                <th scope="col">Высота, мм</th>
-                <th scope="col" class="config-actions" aria-label="Удалить"></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-          <button class="config-add-row" type="button" data-box-add="sliding">+ Строка</button>
-        </div>
-      </section>
-
-      <section class="config-section" aria-labelledby="cfgExtraPackTitle">
-        <h4 id="cfgExtraPackTitle">Дополнительная упаковка</h4>
-        <div class="config-inline">
-          <label for="yellowWeight">Гофрокартон, +г к колоде</label>
-          <div class="config-field"><input id="yellowWeight" type="number" inputmode="decimal" step="1" min="0"></div>
-          <label for="yellowWidthAdd">Добавка по ширине, мм</label>
-          <div class="config-field"><input id="yellowWidthAdd" type="number" inputmode="decimal" step="0.5"></div>
-          <label for="yellowHeightAdd">Добавка по длине, мм</label>
-          <div class="config-field"><input id="yellowHeightAdd" type="number" inputmode="decimal" step="0.5"></div>
-          <label for="yellowDepthAdd">Добавка по высоте, мм</label>
-          <div class="config-field"><input id="yellowDepthAdd" type="number" inputmode="decimal" step="0.5"></div>
-        </div>
-        <div class="config-hint">Эти параметры добавляются к выбранному типу коробки, если включена опция «жёлтая коробка».</div>
-      </section>
-
-      <section class="config-section" aria-labelledby="cfgLogisticsTitle">
-        <h4 id="cfgLogisticsTitle">Логистика</h4>
-        <div class="config-inline">
-          <label>Размер транспортного короба, мм</label>
-          <div class="config-field"><input id="logCartonW" type="number" inputmode="decimal" step="1" placeholder="Ширина"></div>
-          <div class="config-field"><input id="logCartonL" type="number" inputmode="decimal" step="1" placeholder="Длина"></div>
-          <div class="config-field"><input id="logCartonH" type="number" inputmode="decimal" step="1" placeholder="Высота"></div>
-        </div>
-        <div class="config-inline">
-          <label>Укладка (по ширине × по длине × по высоте)</label>
-          <div class="config-field"><input id="logCartonAlong" type="number" inputmode="numeric" step="1" min="0" placeholder="По ширине"></div>
-          <div class="config-field"><input id="logCartonAcross" type="number" inputmode="numeric" step="1" min="0" placeholder="По длине"></div>
-          <div class="config-field"><input id="logCartonStack" type="number" inputmode="numeric" step="1" min="0" placeholder="По высоте"></div>
-        </div>
-        <div class="config-inline">
-          <label for="logCartonFill">Коэффициент заполнения</label>
-          <div class="config-field"><input id="logCartonFill" type="number" inputmode="decimal" step="0.01" min="0" max="1"></div>
-          <label for="logCartonTare">Вес пустого короба, г</label>
-          <div class="config-field"><input id="logCartonTare" type="number" inputmode="decimal" step="1" min="0"></div>
-          <label for="logPackagingBuffer">Доп. запас (%)</label>
-          <div class="config-field"><input id="logPackagingBuffer" type="number" inputmode="decimal" step="0.5" min="0"></div>
-        </div>
-        <div class="config-inline">
-          <label for="logVolumetricDivisor">Объёмный делитель</label>
-          <div class="config-field"><input id="logVolumetricDivisor" type="number" inputmode="decimal" step="1" min="1"></div>
-          <label for="logMode">Метод расчёта</label>
-          <div class="config-field">
-            <select id="logMode">
-              <option value="kg_dim">По весу / объёму</option>
-              <option value="by_m3_rate">По ставке за м³</option>
-            </select>
-          </div>
-          <label for="logRatePerM3">Ставка за м³</label>
-          <div class="config-field"><input id="logRatePerM3" type="number" inputmode="decimal" step="1" min="0"></div>
-        </div>
-        <div class="config-inline">
-          <label for="logRateBase">Базовая ставка, ₽</label>
-          <div class="config-field"><input id="logRateBase" type="number" inputmode="decimal" step="1" min="0"></div>
-          <label for="logRatePerKg">Ставка за кг, ₽</label>
-          <div class="config-field"><input id="logRatePerKg" type="number" inputmode="decimal" step="1" min="0"></div>
-          <label for="logRateMin">Минимальная стоимость, ₽</label>
-          <div class="config-field"><input id="logRateMin" type="number" inputmode="decimal" step="1" min="0"></div>
-        </div>
-        <div class="config-hint">Объёмный вес рассчитывается через делитель (например, 6000 для авиа). Итоговая стоимость = max(базовая + ставка × вес, минимум).</div>
-      </section>
+    <div class="admin-tabs" role="tablist" aria-label="Админ-панель">
+      <button type="button" class="admin-tab active" id="tab-calculations" data-tab="calculations" role="tab" aria-selected="true" tabindex="0">
+        Расчёты
+      </button>
+      <button type="button" class="admin-tab" id="tab-menu" data-tab="menu" role="tab" aria-selected="false" tabindex="-1">
+        Меню
+      </button>
     </div>
-    <div class="actions">
-      <button id="calcConfigApply" class="btn" type="button">Применить</button>
-      <button id="calcConfigCancel" class="btn ghost" type="button">Отмена</button>
-      <div id="calcConfigPublishWrap" class="config-publish">
-        <button id="calcConfigPublish" class="btn secondary" type="button">Опубликовать</button>
-        <span id="calcConfigPublishStatus" class="config-publish-status small hidden" role="status" aria-live="polite"></span>
+
+    <div class="admin-tabpanel" data-tab-panel="calculations" role="tabpanel" aria-labelledby="tab-calculations">
+      <div id="calcConfigError" class="section-status error hidden" data-admin-skip></div>
+      <div class="config-sections">
+        <section class="config-section" aria-labelledby="cfgMaterialsTitle">
+          <h4 id="cfgMaterialsTitle">Материалы</h4>
+          <h5>Бумага</h5>
+          <table id="calcPaperTable" class="config-table" aria-describedby="paperHint">
+            <thead>
+              <tr>
+                <th scope="col">Мин. г/м²</th>
+                <th scope="col">Макс. г/м²</th>
+                <th scope="col">Экв. плотность</th>
+                <th scope="col">Толщина, мм</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button id="calcPaperAdd" class="config-add-row" type="button">+ Строка</button>
+          <div id="paperHint" class="config-hint">Диапазон плотности задаётся в граммах на квадратный метр. Эквивалентная плотность используется в расчётах веса карт.</div>
+          <h5>Пластик</h5>
+          <div class="config-inline">
+            <label for="plasticBaseMultiplier">Базовый множитель цены</label>
+            <div class="config-field"><input id="plasticBaseMultiplier" type="number" inputmode="decimal" step="0.01" min="0"></div>
+            <label for="plasticDefaultThickness">Толщина по умолчанию, мм</label>
+            <div class="config-field"><input id="plasticDefaultThickness" type="number" inputmode="decimal" step="0.01" min="0"></div>
+            <label for="plasticDensity">Плотность материала (г/см³)</label>
+            <div class="config-field"><input id="plasticDensity" type="number" inputmode="decimal" step="0.01" min="0"></div>
+          </div>
+          <table id="calcPlasticTable" class="config-table" aria-describedby="plasticHint">
+            <thead>
+              <tr>
+                <th scope="col">Толщина, мм</th>
+                <th scope="col">Множитель к цене</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button id="calcPlasticAdd" class="config-add-row" type="button">+ Строка</button>
+          <div id="plasticHint" class="config-hint">Для каждого варианта толщины укажите коэффициент изменения цены относительно базовой.</div>
+          <h5>Покрытия</h5>
+          <table id="calcCoatingTable" class="config-table" aria-describedby="coatingHint">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Название</th>
+                <th scope="col">Наценка, %</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button id="calcCoatingAdd" class="config-add-row" type="button">+ Строка</button>
+          <div id="coatingHint" class="config-hint">ID покрытия должен совпадать со значением в форме расчёта (например, matte, gloss, linen).</div>
+        </section>
+
+        <section class="config-section" aria-labelledby="cfgDecksTitle">
+          <h4 id="cfgDecksTitle">Типы колод</h4>
+          <table id="calcDeckTable" class="config-table" aria-describedby="deckHint">
+            <thead>
+              <tr>
+                <th scope="col">Код</th>
+                <th scope="col">Название</th>
+                <th scope="col">Ширина, мм</th>
+                <th scope="col">Высота, мм</th>
+                <th scope="col">Карт по умолчанию</th>
+                <th scope="col">Вес / карта, г</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button id="calcDeckAdd" class="config-add-row" type="button">+ Строка</button>
+          <div id="deckHint" class="config-hint">Вес одной карты используется для расчёта массы колоды. Если значение не задано, применяется расчёт по площади и плотности.</div>
+        </section>
+
+        <section class="config-section" aria-labelledby="cfgBoxesTitle">
+          <h4 id="cfgBoxesTitle">Коробки</h4>
+          <div class="config-hint">Для каждого типа задайте ID шаблона (используется во внутренних таблицах) и параметры по форматам.</div>
+          <div class="config-subsection" data-box="standard">
+            <h5>Стандартная</h5>
+            <div class="config-inline">
+              <label for="boxTypeId-standard">ID шаблона</label>
+              <div class="config-field"><input id="boxTypeId-standard" type="text"></div>
+            </div>
+            <table id="boxTable-standard" class="config-table">
+              <thead>
+                <tr>
+                  <th scope="col">Формат</th>
+                  <th scope="col">Вес, г</th>
+                  <th scope="col">Ширина, мм</th>
+                  <th scope="col">Длина, мм</th>
+                  <th scope="col">Высота, мм</th>
+                  <th scope="col" class="config-actions" aria-label="Удалить"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <button class="config-add-row" type="button" data-box-add="standard">+ Строка</button>
+          </div>
+          <div class="config-subsection" data-box="lidbase">
+            <h5>Крышка-дно</h5>
+            <div class="config-inline">
+              <label for="boxTypeId-lidbase">ID шаблона</label>
+              <div class="config-field"><input id="boxTypeId-lidbase" type="text"></div>
+            </div>
+            <table id="boxTable-lidbase" class="config-table">
+              <thead>
+                <tr>
+                  <th scope="col">Формат</th>
+                  <th scope="col">Вес, г</th>
+                  <th scope="col">Ширина, мм</th>
+                  <th scope="col">Длина, мм</th>
+                  <th scope="col">Высота, мм</th>
+                  <th scope="col" class="config-actions" aria-label="Удалить"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <button class="config-add-row" type="button" data-box-add="lidbase">+ Строка</button>
+          </div>
+          <div class="config-subsection" data-box="magnet">
+            <h5>Магнитная крышка</h5>
+            <div class="config-inline">
+              <label for="boxTypeId-magnet">ID шаблона</label>
+              <div class="config-field"><input id="boxTypeId-magnet" type="text"></div>
+            </div>
+            <table id="boxTable-magnet" class="config-table">
+              <thead>
+                <tr>
+                  <th scope="col">Формат</th>
+                  <th scope="col">Вес, г</th>
+                  <th scope="col">Ширина, мм</th>
+                  <th scope="col">Длина, мм</th>
+                  <th scope="col">Высота, мм</th>
+                  <th scope="col" class="config-actions" aria-label="Удалить"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <button class="config-add-row" type="button" data-box-add="magnet">+ Строка</button>
+          </div>
+          <div class="config-subsection" data-box="sliding">
+            <h5>Выдвижная</h5>
+            <div class="config-inline">
+              <label for="boxTypeId-sliding">ID шаблона</label>
+              <div class="config-field"><input id="boxTypeId-sliding" type="text"></div>
+            </div>
+            <table id="boxTable-sliding" class="config-table">
+              <thead>
+                <tr>
+                  <th scope="col">Формат</th>
+                  <th scope="col">Вес, г</th>
+                  <th scope="col">Ширина, мм</th>
+                  <th scope="col">Длина, мм</th>
+                  <th scope="col">Высота, мм</th>
+                  <th scope="col" class="config-actions" aria-label="Удалить"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <button class="config-add-row" type="button" data-box-add="sliding">+ Строка</button>
+          </div>
+        </section>
+
+        <section class="config-section" aria-labelledby="cfgExtraPackTitle">
+          <h4 id="cfgExtraPackTitle">Дополнительная упаковка</h4>
+          <div class="config-inline">
+            <label for="yellowWeight">Гофрокартон, +г к колоде</label>
+            <div class="config-field"><input id="yellowWeight" type="number" inputmode="decimal" step="1" min="0"></div>
+            <label for="yellowWidthAdd">Добавка по ширине, мм</label>
+            <div class="config-field"><input id="yellowWidthAdd" type="number" inputmode="decimal" step="0.5"></div>
+            <label for="yellowHeightAdd">Добавка по длине, мм</label>
+            <div class="config-field"><input id="yellowHeightAdd" type="number" inputmode="decimal" step="0.5"></div>
+            <label for="yellowDepthAdd">Добавка по высоте, мм</label>
+            <div class="config-field"><input id="yellowDepthAdd" type="number" inputmode="decimal" step="0.5"></div>
+          </div>
+          <div class="config-hint">Эти параметры добавляются к выбранному типу коробки, если включена опция «жёлтая коробка».</div>
+        </section>
+
+        <section class="config-section" aria-labelledby="cfgLogisticsTitle">
+          <h4 id="cfgLogisticsTitle">Логистика</h4>
+          <div class="config-inline">
+            <label>Размер транспортного короба, мм</label>
+            <div class="config-field"><input id="logCartonW" type="number" inputmode="decimal" step="1" placeholder="Ширина"></div>
+            <div class="config-field"><input id="logCartonL" type="number" inputmode="decimal" step="1" placeholder="Длина"></div>
+            <div class="config-field"><input id="logCartonH" type="number" inputmode="decimal" step="1" placeholder="Высота"></div>
+          </div>
+          <div class="config-inline">
+            <label>Укладка (по ширине × по длине × по высоте)</label>
+            <div class="config-field"><input id="logCartonAlong" type="number" inputmode="numeric" step="1" min="0" placeholder="По ширине"></div>
+            <div class="config-field"><input id="logCartonAcross" type="number" inputmode="numeric" step="1" min="0" placeholder="По длине"></div>
+            <div class="config-field"><input id="logCartonStack" type="number" inputmode="numeric" step="1" min="0" placeholder="По высоте"></div>
+          </div>
+          <div class="config-inline">
+            <label for="logCartonFill">Коэффициент заполнения</label>
+            <div class="config-field"><input id="logCartonFill" type="number" inputmode="decimal" step="0.01" min="0" max="1"></div>
+            <label for="logCartonTare">Вес пустого короба, г</label>
+            <div class="config-field"><input id="logCartonTare" type="number" inputmode="decimal" step="1" min="0"></div>
+            <label for="logPackagingBuffer">Доп. запас (%)</label>
+            <div class="config-field"><input id="logPackagingBuffer" type="number" inputmode="decimal" step="0.5" min="0"></div>
+          </div>
+          <div class="config-inline">
+            <label for="logVolumetricDivisor">Объёмный делитель</label>
+            <div class="config-field"><input id="logVolumetricDivisor" type="number" inputmode="decimal" step="1" min="1"></div>
+            <label for="logMode">Метод расчёта</label>
+            <div class="config-field">
+              <select id="logMode">
+                <option value="kg_dim">По весу / объёму</option>
+                <option value="by_m3_rate">По ставке за м³</option>
+              </select>
+            </div>
+            <label for="logRatePerM3">Ставка за м³</label>
+            <div class="config-field"><input id="logRatePerM3" type="number" inputmode="decimal" step="1" min="0"></div>
+          </div>
+          <div class="config-inline">
+            <label for="logRateBase">Базовая ставка, ₽</label>
+            <div class="config-field"><input id="logRateBase" type="number" inputmode="decimal" step="1" min="0"></div>
+            <label for="logRatePerKg">Ставка за кг, ₽</label>
+            <div class="config-field"><input id="logRatePerKg" type="number" inputmode="decimal" step="1" min="0"></div>
+            <label for="logRateMin">Минимальная стоимость, ₽</label>
+            <div class="config-field"><input id="logRateMin" type="number" inputmode="decimal" step="1" min="0"></div>
+          </div>
+          <div class="config-hint">Объёмный вес рассчитывается через делитель (например, 6000 для авиа). Итоговая стоимость = max( базовая + ставка × вес, минимум).</div>
+        </section>
       </div>
-      <input id="adminJsonImport" class="hidden" type="file" accept="application/json" aria-hidden="true">
+      <div class="actions admin-actions">
+        <button id="calcConfigApply" class="btn" type="button">Применить</button>
+        <button id="calcConfigCancel" class="btn ghost" type="button">Отмена</button>
+        <div id="calcConfigPublishWrap" class="config-publish">
+          <button id="calcConfigPublish" class="btn secondary" type="button">Опубликовать</button>
+          <span id="calcConfigPublishStatus" class="config-publish-status small hidden" role="status" aria-live="polite"></span>
+        </div>
+        <input id="adminJsonImport" class="hidden" type="file" accept="application/json" aria-hidden="true" data-admin-skip>
+      </div>
+    </div>
+
+    <div class="admin-tabpanel hidden" data-tab-panel="menu" role="tabpanel" aria-labelledby="tab-menu" aria-hidden="true">
+      <p class="small muted">Раздел «Меню». Здесь позже добавим редактор пунктов бургер-меню.</p>
     </div>
   </div>
 </div>
@@ -2388,8 +2431,79 @@ document.getElementById('openWA').onclick = () =>
   const root = document.querySelector('#adminPanel [data-tab-panel="calculations"]');
   if (!root) return;
   [...root.children].forEach(el => {
-    if (el.classList.contains('admin-actions') || el.id === 'adminStatus') return;
+    if (el.classList.contains('admin-actions') || el.id === 'adminStatus' || el.hasAttribute('data-admin-skip')) return;
     el.classList.add('admin-subsection','admin-scrollbox');
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const root = document.getElementById('adminPanel');
+  if (!root) return;
+
+  const tabs = [...root.querySelectorAll('.admin-tab')];
+  const panels = [...root.querySelectorAll('.admin-tabpanel')];
+
+  function setActive(name, {save=true} = {}){
+    tabs.forEach(btn => {
+      const on = btn.dataset.tab === name;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+    panels.forEach(p => {
+      const on = p.dataset.tabPanel === name;
+      p.classList.toggle('hidden', !on);
+      p.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
+    if (save) {
+      // сохраняем во фрагменте урла и в localStorage
+      const hash = '#/admin?tab=' + encodeURIComponent(name);
+      if (!location.hash || !location.hash.startsWith('#/admin')) {
+        location.hash = hash;
+      } else {
+        history.replaceState(null, '', hash);
+      }
+      try { localStorage.setItem('admin_active_tab', name); } catch(_) {}
+    }
+  }
+
+  function currentFromUrl(){
+    const h = location.hash || '';
+    const m = h.match(/tab=([a-z]+)/i);
+    return m ? m[1] : null;
+  }
+
+  // клики
+  tabs.forEach(btn => btn.addEventListener('click', () => setActive(btn.dataset.tab)));
+
+  // клавиатура (стрелки, Home/End)
+  root.querySelector('.admin-tabs')?.addEventListener('keydown', e => {
+    const idx = tabs.findIndex(b => b.classList.contains('active'));
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End'){
+      e.preventDefault();
+      let next = idx;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      if (e.key === 'ArrowLeft')  next = (idx - 1 + tabs.length) % tabs.length;
+      if (e.key === 'Home')       next = 0;
+      if (e.key === 'End')        next = tabs.length - 1;
+      tabs[next].focus();
+      setActive(tabs[next].dataset.tab);
+    }
+  });
+
+  // инициализация: URL → LS → по умолчанию «calculations»
+  const init = currentFromUrl()
+            || (()=>{ try { return localStorage.getItem('admin_active_tab'); } catch(_) { return null; } })()
+            || 'calculations';
+  setActive(init, {save:false});
+
+  // при смене хэша удерживаем вкладку синхронной
+  window.addEventListener('hashchange', () => {
+    if ((location.hash||'').startsWith('#/admin')){
+      setActive(currentFromUrl() || 'calculations', {save:false});
+    }
   });
 })();
 </script>
