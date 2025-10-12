@@ -82,6 +82,39 @@ textarea{min-height:90px;resize:vertical}
   .brand-identity .brand-text{align-items:center}
   .brand-logo{width:clamp(140px,42vw,230px)}
 }
+.burger {
+  font: inherit; border: 0; background: transparent; cursor: pointer;
+  padding: .5rem .75rem; line-height: 1; border-radius: .5rem;
+  color: inherit;
+}
+.burger:focus { outline: 2px solid #0aa; outline-offset: 2px; }
+
+.menu-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 998;
+  opacity: 0; transition: opacity .2s ease;
+}
+.menu-overlay[aria-hidden="true"] { pointer-events: none; }
+
+.menu-drawer {
+  position: fixed; inset: 0 auto 0 0; width: 80vw; max-width: 360px; background: #fff;
+  transform: translateX(-100%); transition: transform .25s ease; z-index: 999;
+  box-shadow: 2px 0 16px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: .75rem; padding: 1rem;
+  color: #111;
+}
+.menu-drawer.open { transform: translateX(0); }
+
+.menu-close {
+  align-self: flex-end; font-size: 1.5rem; line-height: 1; border: 0; background: transparent; cursor: pointer;
+}
+
+.menu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.menu-list a {
+  display: block; padding: .75rem 1rem; border-radius: .5rem; text-decoration: none; color: inherit;
+}
+.menu-list a:focus, .menu-list a:hover { background: #f2f6f7; outline: none; }
+
+/* Блокируем прокрутку body при открытом меню */
+.body-locked { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -90,11 +123,14 @@ textarea{min-height:90px;resize:vertical}
 
 <div class="container">
   <div class="inline" style="display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:6px">
-    <div class="brand-identity">
-      <img src="https://yuntian-deng-chatgpt.hf.space/file=40df31aff1af8124e6a9e13ce4b3705be3f6adc7715c5fe9092cf63ac9e30afe.png" alt="Nautilus Siberia Playing Cards Company" class="brand-logo">
-      <div class="brand-text">
-        <span class="brand-full"><span style="color:var(--gold)">Nautilus Siberia</span> Playing Cards Company</span>
-        <div class="brand-subtitle">расчёт тиража карт</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button id="menuButton" class="burger" aria-label="Открыть меню" aria-controls="menuDrawer" aria-expanded="false">☰</button>
+      <div class="brand-identity">
+        <img src="https://yuntian-deng-chatgpt.hf.space/file=40df31aff1af8124e6a9e13ce4b3705be3f6adc7715c5fe9092cf63ac9e30afe.png" alt="Nautilus Siberia Playing Cards Company" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-full"><span style="color:var(--gold)">Nautilus Siberia</span> Playing Cards Company</span>
+          <div class="brand-subtitle">расчёт тиража карт</div>
+        </div>
       </div>
     </div>
     <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -438,6 +474,20 @@ textarea{min-height:90px;resize:vertical}
     </div>
   </div>
 </div>
+
+<div id="menuOverlay" class="menu-overlay" hidden aria-hidden="true"></div>
+
+<aside id="menuDrawer" class="menu-drawer" role="navigation" aria-hidden="true" tabindex="-1">
+  <button id="menuClose" class="menu-close" aria-label="Закрыть меню">×</button>
+  <nav aria-label="Главное меню">
+    <ul id="menuList" class="menu-list">
+      <li><a href="#literature">Литература</a></li>
+      <li><a href="#documents">Документы</a></li>
+      <li><a href="#photos">Фото</a></li>
+      <li><a href="#contacts">Контакты</a></li>
+    </ul>
+  </nav>
+</aside>
 
 <script>
 /* ==== фоновые масти ==== */
@@ -1262,6 +1312,69 @@ document.getElementById('openWA').onclick = () =>
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
   enableDismiss(document.getElementById('adminModal'),   ['#adminClose','#adminCloseX']);
+})();
+</script>
+<script>
+(() => {
+  const btn = document.getElementById('menuButton');
+  const drawer = document.getElementById('menuDrawer');
+  const overlay = document.getElementById('menuOverlay');
+  const closeBtn = document.getElementById('menuClose');
+  const menuLinks = Array.from((document.getElementById('menuList')||{}).querySelectorAll?.('a') || []);
+
+  if (!btn || !drawer || !overlay || !closeBtn) return;
+
+  const FOCUSABLE = 'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])';
+  let lastActive = null;
+  let hideTimer = null;
+
+  function openMenu() {
+    lastActive = document.activeElement;
+    document.body.classList.add('body-locked');
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden','false');
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden','false');
+    btn.setAttribute('aria-expanded','true');
+    const first = drawer.querySelector(FOCUSABLE);
+    (first || closeBtn).focus();
+    overlay.style.opacity = '1';
+    document.addEventListener('keydown', trapFocus);
+    document.addEventListener('keydown', onEsc);
+  }
+
+  function closeMenu() {
+    document.body.classList.remove('body-locked');
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden','true');
+    btn.setAttribute('aria-expanded','false');
+    overlay.style.opacity = '0';
+    hideTimer = setTimeout(() => {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden','true');
+      hideTimer = null;
+    }, 200);
+    document.removeEventListener('keydown', trapFocus);
+    document.removeEventListener('keydown', onEsc);
+    if (lastActive && lastActive.focus) lastActive.focus();
+  }
+
+  function trapFocus(e) {
+    if (e.key !== 'Tab') return;
+    const f = Array.from(drawer.querySelectorAll(FOCUSABLE)).filter(el => !el.hasAttribute('disabled'));
+    if (!f.length) return;
+    const first = f[0], last = f[f.length-1];
+    if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+  }
+
+  function onEsc(e){ if (e.key === 'Escape') closeMenu(); }
+
+  btn.addEventListener('click', openMenu);
+  closeBtn.addEventListener('click', closeMenu);
+  overlay.addEventListener('click', closeMenu);
+  menuLinks.forEach(a => a.addEventListener('click', closeMenu));
 })();
 </script>
 </body>
