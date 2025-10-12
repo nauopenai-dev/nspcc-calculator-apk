@@ -168,6 +168,18 @@ textarea{min-height:90px;resize:vertical}
 .ph-lightbox.open .ph-backdrop { opacity:1; }
 
 @media (max-width:420px){ .ph-grid { grid-template-columns:repeat(2,1fr); } }
+
+.ct-wrap { display:grid; gap:14px; max-width:720px; }
+.ct-card { border:1px solid #e7ecef; border-radius:10px; background:#fff; padding:12px; }
+.ct-row { display:flex; gap:10px; align-items:flex-start; }
+.ct-key { min-width:120px; color:#5c6870; }
+.ct-val a { color:#0a7280; text-decoration:none; }
+.ct-val a:hover { text-decoration:underline; }
+.ct-list { display:grid; gap:6px; margin:0; padding-left:1rem; }
+.ct-list li { margin:0; }
+.ct-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.ct-btn { padding:.45rem .7rem; border-radius:8px; border:1px solid #d7dee3; background:#f7fafb; cursor:pointer; text-decoration:none; }
+.ct-btn:hover { background:#eef4f6; }
 </style>
 </head>
 <body>
@@ -552,6 +564,11 @@ textarea{min-height:90px;resize:vertical}
     <div class="ph-more-wrap">
       <button id="phMore" class="ph-more" type="button">Загрузить ещё</button>
     </div>
+  </section>
+
+  <section id="view-contacts" hidden>
+    <h2>Контакты</h2>
+    <div id="ctContainer" class="ct-wrap"></div>
   </section>
 </div>
 
@@ -1666,7 +1683,8 @@ document.getElementById('openWA').onclick = () =>
     const isLit = hash === 'literature';
     const isDocs = hash === 'documents';
     const isPhotos = hash === 'photos';
-    if (elCalc) elCalc.hidden = isLit || isDocs || isPhotos;
+    const isContacts = hash === 'contacts';
+    if (elCalc) elCalc.hidden = isLit || isDocs || isPhotos || isContacts;
     elView.hidden = !isLit;
     if (isLit) {
       state.litPage = 1;
@@ -1850,6 +1868,109 @@ document.getElementById('openWA').onclick = () =>
     elView.hidden = !isPhotos;
     if (isPhotos) { state.phPage = 1; renderPage(); }
     if (!isPhotos && state.open) closeLightbox();
+  }
+  window.addEventListener('hashchange', showByHash);
+  showByHash();
+})();
+</script>
+<script>
+(() => {
+  // ===== Локальные данные контактов (заменим на админку позже)
+  const CONTACTS = {
+    company: "Nautilus Siberia",
+    address: "Россия, Новосибирск, ул. Примерная, 1",
+    phones: [
+      { label: "Офис",   number: "+7 (383) 123-45-67" },
+      { label: "Продажи", number: "+7 (913) 555-66-77" }
+    ],
+    emails: [
+      { label: "Общий",   email: "info@example.com" },
+      { label: "Заказы",  email: "orders@example.com" }
+    ],
+    websites: [
+      { label: "Сайт", url: "https://example.com" }
+    ],
+    messengers: [
+      { label: "Telegram", url: "https://t.me/example" },
+      { label: "WhatsApp", url: "https://wa.me/79135556677" }
+    ],
+    hours: [
+      "Пн–Пт: 09:00–18:00",
+      "Сб–Вс: по договорённости"
+    ],
+    map: {
+      label: "Открыть на карте",
+      url: "https://maps.google.com/?q=Новосибирск, ул. Примерная, 1"
+    }
+  };
+
+  const view = document.getElementById('view-contacts');
+  const box  = document.getElementById('ctContainer');
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function telHref(n){ return 'tel:' + n.replace(/[^\d+]/g,''); }
+  function mailHref(e){ return 'mailto:' + e; }
+
+  function renderContacts() {
+    if (!box) return;
+    const c = CONTACTS;
+    box.innerHTML = `
+      <div class="ct-card">
+        <div class="ct-row"><div class="ct-key">Компания</div><div class="ct-val">${esc(c.company)}</div></div>
+        <div class="ct-row"><div class="ct-key">Адрес</div><div class="ct-val">${esc(c.address)}</div></div>
+      </div>
+
+      <div class="ct-card">
+        <div class="ct-row"><div class="ct-key">Телефон</div>
+          <div class="ct-val">
+            <ul class="ct-list">
+              ${ (c.phones||[]).map(p=>`<li>${esc(p.label)} — <a href="${telHref(p.number)}">${esc(p.number)}</a></li>`).join('') }
+            </ul>
+          </div>
+        </div>
+        <div class="ct-row"><div class="ct-key">Email</div>
+          <div class="ct-val">
+            <ul class="ct-list">
+              ${ (c.emails||[]).map(m=>`<li>${esc(m.label)} — <a href="${mailHref(m.email)}">${esc(m.email)}</a></li>`).join('') }
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="ct-card">
+        <div class="ct-row"><div class="ct-key">Сайт</div>
+          <div class="ct-val ct-actions">
+            ${ (c.websites||[]).map(w=>`<a class="ct-btn" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.label)}</a>`).join('') }
+          </div>
+        </div>
+        <div class="ct-row"><div class="ct-key">Мессенджеры</div>
+          <div class="ct-val ct-actions">
+            ${ (c.messengers||[]).map(m=>`<a class="ct-btn" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join('') }
+          </div>
+        </div>
+      </div>
+
+      <div class="ct-card">
+        <div class="ct-row"><div class="ct-key">График</div>
+          <div class="ct-val">
+            <ul class="ct-list">${ (c.hours||[]).map(h=>`<li>${esc(h)}</li>`).join('') }</ul>
+          </div>
+        </div>
+        <div class="ct-row"><div class="ct-key">Карта</div>
+          <div class="ct-val">
+            <a class="ct-btn" href="${esc(c.map?.url||'#')}" target="_blank" rel="noopener">${esc(c.map?.label||"Открыть на карте")}</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Показ экрана по hash (#contacts)
+  function showByHash(){
+    const isContacts = location.hash.replace('#','') === 'contacts';
+    if (!view) return;
+    view.hidden = !isContacts;
+    if (isContacts) renderContacts();
   }
   window.addEventListener('hashchange', showByHash);
   showByHash();
