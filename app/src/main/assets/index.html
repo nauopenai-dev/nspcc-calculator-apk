@@ -4,6 +4,17 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Nautilus Siberia Playing Cards Company — калькулятор стоимости тиража</title>
+<script>
+  window.cfg = window.cfg || {};
+  window.cfg.firebase = window.cfg.firebase || {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    appId: "YOUR_APP_ID"
+  };
+  window.cfg.pagination = window.cfg.pagination || { pageSize: 6 };
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A2512'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-size='30' fill='%23E6C266'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <style>
@@ -36,6 +47,14 @@ body{margin:0;background:radial-gradient(1200px 1200px at 20% 10%, #123923 0%, #
 .priceBox{display:flex;gap:12px;align-items:baseline}
 .big{font-size:22px;font-weight:800;color:var(--ok)}
 @media(max-width:520px){.sticky-inner{gap:8px}.big{font-size:18px}}
+.net-banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(255,203,105,.95);color:#2d1600;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:20;max-width:min(520px,90vw);line-height:1.35;font-weight:600;font-size:14px}
+.net-banner.hidden{display:none}
+.net-banner-btn{border:0;border-radius:999px;padding:6px 14px;background:#2d1600;color:#ffdca0;font-weight:700;cursor:pointer;font-size:13px}
+.net-banner-btn:disabled{opacity:.5;cursor:not-allowed}
+.section-status{margin:12px 0;padding:14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--muted);font-size:14px;line-height:1.4}
+.section-status.error{color:#fbd5c5;background:rgba(255,79,79,.12);border-color:rgba(255,79,79,.25)}
+.section-status.offline{color:#ffe2b5;background:rgba(255,193,79,.12);border-color:rgba(255,193,79,.25)}
+.section-status a{color:inherit;text-decoration:underline}
 h1{margin:8px 0 12px;font-size:24px;color:#F4F0E5;text-align:center;font-family:"Cormorant Garamond","Inter",serif;letter-spacing:.2px}
 h2{margin:0 0 10px;font-size:20px;color:#F4F0E5;font-family:"Cormorant Garamond","Inter",serif}
 h3{margin:12px 0 8px;font-size:18px;color:#F4F0E5;font-family:"Cormorant Garamond","Inter",serif}
@@ -123,6 +142,7 @@ textarea{min-height:90px;resize:vertical}
 .lit-actions { margin-top:auto; display:flex; gap:8px; }
 .lit-btn { padding:.5rem .75rem; border-radius:8px; border:1px solid #d7dee3; background:#f7fafb; cursor:pointer; color:inherit; text-decoration:none; }
 .lit-btn:hover { background:#eef4f6; }
+.lit-btn[disabled], .lit-btn.disabled { opacity:.55; cursor:not-allowed; pointer-events:none; }
 .lit-more-wrap { display:flex; justify-content:center; margin:16px 0 8px; }
 .lit-more { padding:.6rem 1rem; border-radius:10px; border:1px solid #cfe2e7; background:#f3f9fb; cursor:pointer; }
 .lit-empty { color:#7a868e; padding:16px; }
@@ -135,6 +155,7 @@ textarea{min-height:90px;resize:vertical}
 .doc-actions { margin-top:auto; display:flex; gap:8px; flex-wrap:wrap; }
 .doc-btn { padding:.55rem .95rem; border-radius:10px; border:1px solid #cfe2e7; background:#f4faf6; cursor:pointer; color:#0b3a22; font-weight:600; }
 .doc-btn:hover { background:#eaf5ef; }
+.doc-btn[disabled], .doc-btn.disabled { opacity:.55; cursor:not-allowed; pointer-events:none; }
 .doc-more-wrap { display:flex; justify-content:center; margin:16px 0 8px; }
 .doc-more { padding:.6rem 1rem; border-radius:10px; border:1px solid #cfe2e7; background:#f3f9fb; cursor:pointer; }
 
@@ -185,6 +206,11 @@ textarea{min-height:90px;resize:vertical}
 <body>
 
 <canvas id="suitsCanvas" aria-hidden="true"></canvas>
+
+<div id="netBanner" class="net-banner hidden" role="status" aria-live="polite">
+  <span id="netBannerText"></span>
+  <button id="netBannerRetry" type="button" class="net-banner-btn">Повторить</button>
+</div>
 
 <div class="container">
   <div id="litCalcWrap">
@@ -545,6 +571,7 @@ textarea{min-height:90px;resize:vertical}
   <section id="view-literature" hidden>
     <h2>Литература</h2>
     <div id="litList" class="lit-grid"></div>
+    <div id="litStatus" class="section-status hidden"></div>
     <div class="lit-more-wrap">
       <button id="litMore" class="lit-more" type="button">Загрузить ещё</button>
     </div>
@@ -553,6 +580,7 @@ textarea{min-height:90px;resize:vertical}
   <section id="view-documents" hidden>
     <h2>Документы</h2>
     <div id="docList" class="doc-grid"></div>
+    <div id="docStatus" class="section-status hidden"></div>
     <div class="doc-more-wrap">
       <button id="docMore" class="doc-more" type="button">Загрузить ещё</button>
     </div>
@@ -561,6 +589,7 @@ textarea{min-height:90px;resize:vertical}
   <section id="view-photos" hidden>
     <h2>Фото</h2>
     <div id="phList" class="ph-grid"></div>
+    <div id="phStatus" class="section-status hidden"></div>
     <div class="ph-more-wrap">
       <button id="phMore" class="ph-more" type="button">Загрузить ещё</button>
     </div>
@@ -569,6 +598,7 @@ textarea{min-height:90px;resize:vertical}
   <section id="view-contacts" hidden>
     <h2>Контакты</h2>
     <div id="ctContainer" class="ct-wrap"></div>
+    <div id="ctStatus" class="section-status hidden"></div>
   </section>
 </div>
 
@@ -580,6 +610,7 @@ textarea{min-height:90px;resize:vertical}
       <button id="phZoomOut" aria-label="Уменьшить">−</button>
       <button id="phZoomIn" aria-label="Увеличить">+</button>
       <button id="phReset"   aria-label="Сбросить">⤾</button>
+      <button id="phOffline" aria-label="Открыть офлайн" title="Открыть офлайн">⇩</button>
       <button id="phClose"   aria-label="Закрыть">×</button>
     </div>
     <div id="phCaption" class="ph-caption"></div>
@@ -1490,126 +1521,290 @@ document.getElementById('openWA').onclick = () =>
 </script>
 <script>
 (() => {
-  const SAMPLE_DOCX_BASE64_1 = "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";
-  const SAMPLE_DOCX_BASE64_2 = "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";
-  const SAMPLE_DOCX_BASE64_3 = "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";
+  const banner = document.getElementById('netBanner');
+  const bannerText = document.getElementById('netBannerText');
+  const retryBtn = document.getElementById('netBannerRetry');
+  let retryHandler = null;
 
-  const DOC_DATA = [
-    { id:'d1', title:'Договор поставки', summary:'Базовый шаблон договора поставки.', b64:SAMPLE_DOCX_BASE64_1, display:'Договор_поставки.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-    { id:'d2', title:'Дополнительное соглашение', summary:'Шаблон допсоглашения к договору.', b64:SAMPLE_DOCX_BASE64_2, display:'Доп_соглашение.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-    { id:'d3', title:'Коммерческое предложение', summary:'Пример КП для общения с заказчиками.', b64:SAMPLE_DOCX_BASE64_3, display:'Коммерческое_предложение.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
-  ];
-
-  const PAGE = 6;
-  const state = { page: 1 };
-
-  const view = document.getElementById('view-documents');
-  const list = document.getElementById('docList');
-  const more = document.getElementById('docMore');
-
-  if (!view || !list || !more) return;
-
-  const MIME_FALLBACK = 'application/msword';
-
-  function truncate(str, max) {
-    if (!str) return '';
-    const s = String(str);
-    return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s;
+  function updateRetry(onRetry) {
+    retryHandler = (typeof onRetry === 'function') ? onRetry : null;
+    if (retryBtn) {
+      retryBtn.hidden = !retryHandler;
+      retryBtn.disabled = false;
+    }
   }
 
-  function getNativeDocs() {
-    const nativeObj = window.Native;
-    if (!nativeObj) return null;
-    const direct = nativeObj.docs;
-    if (direct && typeof direct.saveBase64 === 'function') return direct;
-    if (typeof direct === 'function') {
-      try {
-        const candidate = direct.call(nativeObj);
-        if (candidate && typeof candidate.saveBase64 === 'function') return candidate;
-      } catch (err) {
-        console.warn('Native docs() bridge failed', err);
+  function hideBanner() {
+    if (!banner) return;
+    banner.classList.add('hidden');
+    if (bannerText) bannerText.textContent = '';
+    updateRetry(null);
+  }
+
+  function showBanner(message, onRetry) {
+    if (!banner || !bannerText) return;
+    if (!message) {
+      hideBanner();
+      return;
+    }
+    bannerText.textContent = message;
+    banner.classList.remove('hidden');
+    updateRetry(onRetry);
+  }
+
+  retryBtn?.addEventListener('click', async () => {
+    if (!retryHandler) return;
+    try {
+      retryBtn.disabled = true;
+      const result = retryHandler();
+      if (result && typeof result.then === 'function') {
+        await result;
+      }
+    } finally {
+      if (retryHandler) retryBtn.disabled = false;
+    }
+  });
+
+  window.addEventListener('online', () => hideBanner());
+  window.addEventListener('offline', () => {
+    showBanner('Нет подключения. Показаны кэшированные данные (если есть).', retryHandler);
+  });
+
+  function safeFileName(title, ext) {
+    let name = (title ?? 'file').toString();
+    if (typeof name.normalize === 'function') {
+      name = name.normalize('NFKD');
+    }
+    name = name.replace(/[\u0300-\u036f]/g, '');
+    name = name.replace(/[^0-9A-Za-z._\-\s]/g, '');
+    name = name.trim().replace(/\s+/g, '_');
+    if (!name) name = 'file';
+    if (ext) {
+      const cleaned = ext.toString().replace(/^\.+/, '').toLowerCase();
+      if (cleaned) {
+        const lower = name.toLowerCase();
+        const suffix = '.' + cleaned;
+        if (!lower.endsWith(suffix)) {
+          name += suffix;
+        }
       }
     }
-    if (typeof nativeObj.saveBase64 === 'function') return nativeObj;
+    return name.slice(0, 120);
+  }
+
+  function getNativeFilesBridge() {
+    try {
+      const native = window.Native;
+      if (!native) return null;
+      if (native.files && typeof native.files.openCached === 'function') {
+        return native.files;
+      }
+      if (typeof native.files === 'function') {
+        const obj = native.files();
+        if (obj && typeof obj.openCached === 'function') {
+          return obj;
+        }
+      }
+    } catch (err) {
+      console.warn('Native bridge error', err);
+    }
     return null;
   }
 
-  function saveDoc(item) {
-    if (!item?.b64) return;
-    const display = item.display || 'document.docx';
-    const mime = item.mime || MIME_FALLBACK;
-    const bridge = getNativeDocs();
-    if (bridge && typeof bridge.saveBase64 === 'function') {
+  function openWithNativeCache(url, type, displayName) {
+    if (!url) return;
+    const bridge = getNativeFilesBridge();
+    const fallbackExt = type === 'img' ? 'jpg' : 'pdf';
+    const fileName = displayName || safeFileName('file', fallbackExt);
+    if (bridge && typeof bridge.openCached === 'function') {
       try {
-        bridge.saveBase64(item.b64, display, mime);
+        bridge.openCached(String(url), String(type || ''), fileName);
         return;
       } catch (err) {
-        console.error('Native saveBase64 failed', err);
+        console.warn('Native openCached failed', err);
       }
     }
-    try {
-      const bin = atob(item.b64);
-      const buf = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-      const blob = new Blob([buf], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = display;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 1200);
-    } catch (err) {
-      console.warn('Browser download fallback failed', err);
-      location.href = `app://save/docb64?display=${encodeURIComponent(display)}&mime=${encodeURIComponent(mime)}`;
-    }
+    window.open(url, '_blank');
   }
 
-  function renderPage() {
-    const end = state.page * PAGE;
-    const current = DOC_DATA.slice(0, end);
-    if (current.length === 0) {
-      list.innerHTML = '<div class="doc-card"><div class="doc-desc">Пока что шаблоны не загружены.</div></div>';
-      more.style.display = 'none';
+  async function waitForFbApi() {
+    if (window.FB_API && window.FB_API.ready) {
+      return window.FB_API;
+    }
+    return new Promise(resolve => {
+      document.addEventListener('fb-ready', () => resolve(window.FB_API), { once: true });
+    });
+  }
+
+  window.AppNative = {
+    safeFileName,
+    openWithNativeCache,
+    waitForFbApi
+  };
+
+  window.NetworkBanner = {
+    show: showBanner,
+    hide: hideBanner
+  };
+})();
+</script>
+<script>
+(() => {
+  const helpers = window.AppNative || {};
+  const waitForFbApi = helpers.waitForFbApi || (async () => window.FB_API);
+  const safeFileName = helpers.safeFileName || ((title, ext) => {
+    let name = (title ?? 'file').toString().replace(/[^0-9A-Za-z._\-\s]/g, '').trim();
+    if (!name) name = 'file';
+    if (ext) {
+      const cleaned = ext.toString().replace(/^\.+/, '').toLowerCase();
+      if (cleaned && !name.toLowerCase().endsWith('.' + cleaned)) {
+        name += '.' + cleaned;
+      }
+    }
+    return name.slice(0, 64);
+  });
+  const openWithNativeCache = helpers.openWithNativeCache || ((url) => { if (url) window.open(url, '_blank'); });
+  const network = window.NetworkBanner || { show: () => {}, hide: () => {} };
+
+  const view = document.getElementById('view-documents');
+  const list = document.getElementById('docList');
+  const statusEl = document.getElementById('docStatus');
+  const moreBtn = document.getElementById('docMore');
+
+  if (!view || !list || !statusEl || !moreBtn) return;
+
+  const state = { items: [], hasMore: false, loading: false, loaded: false };
+  const ENT = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ENT[ch]);
+  const truncate = (value, len) => {
+    if (!value) return '';
+    const s = String(value);
+    return s.length > len ? s.slice(0, len - 1).trimEnd() + '…' : s;
+  };
+
+  function setStatus(message, variant) {
+    if (!statusEl) return;
+    statusEl.classList.remove('hidden', 'error', 'offline');
+    if (!message) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
       return;
     }
-    list.innerHTML = current.map(item => `
+    statusEl.textContent = message;
+    if (variant === 'error') statusEl.classList.add('error');
+    else if (variant === 'offline') statusEl.classList.add('offline');
+  }
+
+  function renderItem(item) {
+    const title = esc(item.title || 'Документ');
+    const summary = esc(item.summary || '');
+    const mime = (item.mime || '').toLowerCase();
+    const typeLabel = mime.includes('wordprocessingml') ? 'DOCX' : (mime.includes('msword') ? 'DOC' : 'DOC/DOCX');
+    const link = item.downloadUrl
+      ? `<a class="doc-btn" href="${esc(item.downloadUrl)}" target="_blank" rel="noopener">Скачать ${typeLabel}</a>`
+      : `<span class="doc-btn disabled" aria-disabled="true">Ссылка недоступна</span>`;
+    const pdfBtn = item.derivedPdfUrl
+      ? `<button class="doc-btn" type="button" data-action="open-pdf" data-url="${esc(item.derivedPdfUrl)}" data-title="${title}">Открыть (PDF)</button>`
+      : '';
+    const metaParts = [];
+    if (item.createdAt) metaParts.push(`Добавлено: ${esc(item.createdAt)}`);
+    if (item.version) metaParts.push(`Версия: ${esc(item.version)}`);
+    return `
       <article class="doc-card">
-        <div>
-          <div class="doc-title">${truncate(item.title, 64)}</div>
-          <div class="doc-desc">${truncate(item.summary, 140)}</div>
-          <div class="doc-meta">${item.display}</div>
-        </div>
+        <div class="doc-title">${title}</div>
+        <div class="doc-desc">${truncate(summary, 160)}</div>
+        ${metaParts.length ? `<div class="doc-meta">${metaParts.join(' · ')}</div>` : ''}
         <div class="doc-actions">
-          <button class="doc-btn" type="button" data-id="${item.id}">Скачать (Word)</button>
+          ${link}
+          ${pdfBtn}
         </div>
       </article>
-    `).join('');
-    list.querySelectorAll('.doc-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-id');
-        const item = DOC_DATA.find(x => x.id === id);
-        if (item) saveDoc(item);
-      });
-    });
-    more.style.display = DOC_DATA.length > end ? '' : 'none';
+    `;
   }
 
-  more.addEventListener('click', () => {
-    state.page++;
-    renderPage();
+  function render() {
+    if (!state.items.length) {
+      list.innerHTML = '';
+    } else {
+      list.innerHTML = state.items.map(renderItem).join('');
+    }
+    moreBtn.style.display = state.hasMore ? '' : 'none';
+    moreBtn.disabled = state.loading;
+  }
+
+  function handleError(code, reset) {
+    let message = 'Данные временно недоступны.';
+    let variant = 'error';
+    if (code === 'no-config') {
+      message = 'Раздел недоступен (не настроен Firebase).';
+    } else if (code === 'network') {
+      message = 'Нет подключения. Попробуйте позже.';
+      variant = 'offline';
+      network.show('Нет подключения. Показаны кэшированные данные (если есть).', () => fetchDocuments(reset || !state.items.length));
+    } else if (code === 'fb-error') {
+      message = 'Не удалось загрузить документы. Повторите попытку позже.';
+    }
+    setStatus(message, variant);
+  }
+
+  async function fetchDocuments(reset) {
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length || reset) {
+      setStatus('Загрузка…', '');
+    }
+    render();
+    try {
+      const api = await waitForFbApi();
+      if (!api || typeof api.loadDocuments !== 'function') {
+        throw new Error('FB API недоступен');
+      }
+      const result = await api.loadDocuments(!!reset);
+      state.loading = false;
+      if (result && result.error) {
+        handleError(result.error, reset);
+        render();
+        return;
+      }
+      network.hide();
+      if (reset) {
+        state.items = Array.isArray(result.items) ? result.items.slice() : [];
+      } else if (Array.isArray(result.items)) {
+        state.items = state.items.concat(result.items);
+      }
+      state.hasMore = !!(result && result.hasMore);
+      state.loaded = true;
+      if (!state.items.length) {
+        setStatus('Пока нет документов.', '');
+      } else {
+        setStatus('', '');
+      }
+      render();
+    } catch (err) {
+      console.error('Документы: ошибка загрузки', err);
+      state.loading = false;
+      handleError('fb-error', reset);
+      render();
+    }
+  }
+
+  moreBtn.addEventListener('click', () => fetchDocuments(false));
+  list.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-action="open-pdf"]');
+    if (!btn) return;
+    event.preventDefault();
+    const url = btn.getAttribute('data-url');
+    if (!url) return;
+    const title = btn.getAttribute('data-title') || 'Документ';
+    openWithNativeCache(url, 'pdf', safeFileName(title, 'pdf'));
   });
 
   function showByHash() {
     const hash = location.hash.replace('#', '');
-    const isDocs = hash === 'documents';
+    const isDocs = (hash === 'documents');
     view.hidden = !isDocs;
-    if (isDocs) {
-      state.page = 1;
-      renderPage();
+    if (isDocs && !state.loaded && !state.loading) {
+      fetchDocuments(true);
     }
   }
 
@@ -1619,76 +1814,159 @@ document.getElementById('openWA').onclick = () =>
 </script>
 <script>
 (() => {
-  const LIT_DATA = [
-    { id:'s1', title:'Руководство по печати и материалам', summary:'Короткое введение в материалы и варианты покрытий.', file:'pdfs/sample1.pdf' },
-    { id:'s2', title:'Настройка макета и вылетов', summary:'Базовые правила подготовки макета и контрольных отпечатков.', file:'pdfs/sample2.pdf' },
-    { id:'s3', title:'Каталог покрытий 2024: ключевые обновления', summary:'Обзор свежих лаков, эффектов и сочетаний для дизайнерских проектов.', file:'pdfs/sample1.pdf' },
-    { id:'s4', title:'Памятка по контролю качества перед печатью', summary:'Чек-лист финальной проверки исходников, профилей и технических параметров.', file:'pdfs/sample2.pdf' },
-    { id:'s5', title:'Гайд по выбору картона для настольных игр', summary:'Плотность, слои, текстура и как подобрать оптимальную основу под механику.', file:'pdfs/sample1.pdf' },
-    { id:'s6', title:'Основы упаковки: как считать размеры и зазоры', summary:'Что учитывать при проектировании шуберов, вкладышей и транспортной тары.', file:'pdfs/sample2.pdf' },
-    { id:'s7', title:'Справочник постпечатной обработки', summary:'Тиснение, выборочное УФ, софт-тач, ламинации — краткое сравнение по стоимости и эффекту.', file:'pdfs/sample1.pdf' },
-    { id:'s8', title:'Оптимизация логистики тиражей', summary:'Как планировать отгрузки, склады и упаковку, чтобы избежать простоя.', file:'pdfs/sample2.pdf' },
-    { id:'s9', title:'Чек-лист подготовки к сертификации настольной игры', summary:'Формальности, маркировка и документы, которые стоит собрать заранее.', file:'pdfs/sample1.pdf' },
-    { id:'s10', title:'Короткое введение в цветокоррекцию для печати карт', summary:'Работа с профилями, контроль плотностей и проверка пробных оттисков.', file:'pdfs/sample2.pdf' }
-  ];
-
-  const PAGE = 6;
-  const state = { litPage: 1 };
+  const helpers = window.AppNative || {};
+  const waitForFbApi = helpers.waitForFbApi || (async () => window.FB_API);
+  const safeFileName = helpers.safeFileName || ((title, ext) => {
+    let name = (title ?? 'file').toString().replace(/[^0-9A-Za-z._\-\s]/g, '').trim();
+    if (!name) name = 'file';
+    if (ext) {
+      const cleaned = ext.toString().replace(/^\.+/, '').toLowerCase();
+      if (cleaned && !name.toLowerCase().endsWith('.' + cleaned)) {
+        name += '.' + cleaned;
+      }
+    }
+    return name.slice(0, 64);
+  });
+  const openWithNativeCache = helpers.openWithNativeCache || ((url) => { if (url) window.open(url, '_blank'); });
+  const network = window.NetworkBanner || { show: () => {}, hide: () => {} };
 
   const elCalc = document.getElementById('litCalcWrap');
-  const elView = document.getElementById('view-literature');
-  const elList = document.getElementById('litList');
-  const btnMore = document.getElementById('litMore');
+  const view = document.getElementById('view-literature');
+  const list = document.getElementById('litList');
+  const statusEl = document.getElementById('litStatus');
+  const moreBtn = document.getElementById('litMore');
 
-  if (!elView || !elList || !btnMore) return;
+  if (!view || !list || !statusEl || !moreBtn) return;
 
-  function truncate(s, n) {
-    if (!s) return '';
-    s = String(s);
-    return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+  const state = { items: [], hasMore: false, loading: false, loaded: false };
+  const ENT = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ENT[ch]);
+  const truncate = (value, len) => {
+    if (!value) return '';
+    const s = String(value);
+    return s.length > len ? s.slice(0, len - 1).trimEnd() + '…' : s;
+  };
+
+  function setStatus(message, variant) {
+    statusEl.classList.remove('hidden', 'error', 'offline');
+    if (!message) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+      return;
+    }
+    statusEl.textContent = message;
+    if (variant === 'error') statusEl.classList.add('error');
+    else if (variant === 'offline') statusEl.classList.add('offline');
   }
 
-  function renderPage() {
-    const end = state.litPage * PAGE;
-    const cur = LIT_DATA.slice(0, end);
+  function renderItem(item) {
+    const title = esc(item.title || 'Материал');
+    const summary = esc(item.summary || '');
+    const online = item.url
+      ? `<a class="lit-btn" href="${esc(item.url)}" target="_blank" rel="noopener">Читать</a>`
+      : `<span class="lit-btn disabled" aria-disabled="true">Нет файла</span>`;
+    const offline = item.url
+      ? `<button class="lit-btn" type="button" data-action="offline" data-url="${esc(item.url)}" data-title="${title}">Читать офлайн</button>`
+      : '';
+    return `
+      <article class="lit-card">
+        <div class="lit-title">${title}</div>
+        <div class="lit-desc">${truncate(summary, 200)}</div>
+        <div class="lit-actions">
+          ${online}
+          ${offline}
+        </div>
+      </article>
+    `;
+  }
 
-    if (!cur.length) {
-      elList.innerHTML = '<div class="lit-empty">Нет книг</div>';
+  function render() {
+    if (!state.items.length) {
+      list.innerHTML = '';
     } else {
-      elList.innerHTML = cur.map(item => `
-        <article class="lit-card">
-          <div class="lit-title">${truncate(item.title, 25)}</div>
-          <div class="lit-desc">${truncate(item.summary, 100)}</div>
-          <div class="lit-actions">
-            <a class="lit-btn" href="${item.file}" target="_blank" rel="noopener">Читать</a>
-          </div>
-        </article>
-      `).join('');
+      list.innerHTML = state.items.map(renderItem).join('');
     }
+    moreBtn.style.display = state.hasMore ? '' : 'none';
+    moreBtn.disabled = state.loading;
+  }
 
-    if (LIT_DATA.length > end) {
-      btnMore.style.display = '';
-    } else {
-      btnMore.style.display = 'none';
+  function handleError(code, reset) {
+    let message = 'Данные временно недоступны.';
+    let variant = 'error';
+    if (code === 'no-config') {
+      message = 'Раздел недоступен (не настроен Firebase).';
+    } else if (code === 'network') {
+      message = 'Нет подключения. Попробуйте позже.';
+      variant = 'offline';
+      network.show('Нет подключения. Показаны кэшированные данные (если есть).', () => fetchLiterature(reset || !state.items.length));
+    } else if (code === 'fb-error') {
+      message = 'Не удалось загрузить литературу. Повторите попытку позже.';
+    }
+    setStatus(message, variant);
+  }
+
+  async function fetchLiterature(reset) {
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length || reset) {
+      setStatus('Загрузка…', '');
+    }
+    render();
+    try {
+      const api = await waitForFbApi();
+      if (!api || typeof api.loadLiterature !== 'function') {
+        throw new Error('FB API недоступен');
+      }
+      const result = await api.loadLiterature(!!reset);
+      state.loading = false;
+      if (result && result.error) {
+        handleError(result.error, reset);
+        render();
+        return;
+      }
+      network.hide();
+      if (reset) {
+        state.items = Array.isArray(result.items) ? result.items.slice() : [];
+      } else if (Array.isArray(result.items)) {
+        state.items = state.items.concat(result.items);
+      }
+      state.hasMore = !!(result && result.hasMore);
+      state.loaded = true;
+      if (!state.items.length) {
+        setStatus('Пока нет материалов.', '');
+      } else {
+        setStatus('', '');
+      }
+      render();
+    } catch (err) {
+      console.error('Литература: ошибка загрузки', err);
+      state.loading = false;
+      handleError('fb-error', reset);
+      render();
     }
   }
 
-  btnMore.addEventListener('click', () => {
-    state.litPage++;
-    renderPage();
+  moreBtn.addEventListener('click', () => fetchLiterature(false));
+  list.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-action="offline"]');
+    if (!btn) return;
+    event.preventDefault();
+    const url = btn.getAttribute('data-url');
+    if (!url) return;
+    const title = btn.getAttribute('data-title') || 'Материал';
+    openWithNativeCache(url, 'pdf', safeFileName(title, 'pdf'));
   });
 
   function showByHash() {
     const hash = location.hash.replace('#', '');
-    const isLit = hash === 'literature';
-    const isDocs = hash === 'documents';
-    const isPhotos = hash === 'photos';
-    const isContacts = hash === 'contacts';
+    const isLit = (hash === 'literature');
+    const isDocs = (hash === 'documents');
+    const isPhotos = (hash === 'photos');
+    const isContacts = (hash === 'contacts');
     if (elCalc) elCalc.hidden = isLit || isDocs || isPhotos || isContacts;
-    elView.hidden = !isLit;
-    if (isLit) {
-      state.litPage = 1;
-      renderPage();
+    view.hidden = !isLit;
+    if (isLit && !state.loaded && !state.loading) {
+      fetchLiterature(true);
     }
   }
 
@@ -1698,61 +1976,28 @@ document.getElementById('openWA').onclick = () =>
 </script>
 <script>
 (() => {
-  function shade(hex, pct) {
-    const m = hex.replace('#','');
-    const num = parseInt(m.length===3 ? m.split('').map(c=>c+c).join('') : m,16);
-    const r = (num>>16)&255, g=(num>>8)&255, b=num&255;
-    const f = (v) => Math.max(0, Math.min(255, Math.round(v + (pct/100)*255)));
-    return '#' + [f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
-  }
-  function svgDataUri(label, w, h, bg, fg, fontSize) {
-    const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="${shade(bg, -12)}"/>
-        </linearGradient></defs>
-        <rect width="100%" height="100%" fill="url(#g)"/>
-        <g fill="${fg}" font-family="system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif" text-anchor="middle">
-          <text x="${w/2}" y="${h/2}" font-size="${fontSize}" font-weight="700" dominant-baseline="central">${label}</text>
-        </g>
-      </svg>`;
-    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-  }
-
-  const PLACEHOLDERS = Array.from({length: 12}, (_, i) => {
-    const n = i+1;
-    return {
-      id: `p${n}`,
-      title: `Образец №${n}`,
-      summary: n%2 ? 'Демонстрационная фотография для теста сетки, лайтбокса и зума.'
-                   : 'Пример превью. Используется как заглушка до загрузки реальных фото.'
-    };
+  const helpers = window.AppNative || {};
+  const waitForFbApi = helpers.waitForFbApi || (async () => window.FB_API);
+  const safeFileName = helpers.safeFileName || ((title, ext) => {
+    let name = (title ?? 'photo').toString().replace(/[^0-9A-Za-z._\-\s]/g, '').trim();
+    if (!name) name = 'photo';
+    if (ext) {
+      const cleaned = ext.toString().replace(/^\.+/, '').toLowerCase();
+      if (cleaned && !name.toLowerCase().endsWith('.' + cleaned)) {
+        name += '.' + cleaned;
+      }
+    }
+    return name.slice(0, 64);
   });
-  const PALETTES = [
-    { bg: '#E3F2FD', fg: '#0D47A1' },
-    { bg: '#E8F5E9', fg: '#1B5E20' },
-    { bg: '#FFF3E0', fg: '#E65100' },
-    { bg: '#F3E5F5', fg: '#4A148C' },
-    { bg: '#E0F7FA', fg: '#006064' },
-    { bg: '#FBE9E7', fg: '#BF360C' },
-  ];
-  const PH_DATA = PLACEHOLDERS.map((item, i) => {
-    const pal = PALETTES[i % PALETTES.length];
-    return {
-      ...item,
-      thumb: svgDataUri(item.title, 320, 240, pal.bg, pal.fg, 24),
-      full:  svgDataUri(item.title + ' (полная)', 1280, 960, pal.bg, pal.fg, 72)
-    };
-  });
+  const openWithNativeCache = helpers.openWithNativeCache || ((url) => { if (url) window.open(url, '_blank'); });
+  const network = window.NetworkBanner || { show: () => {}, hide: () => {} };
 
-  const PAGE = 6;
-  const state = { phPage: 1, open: false, cur: null, scale: 1, tx: 0, ty: 0, dragging:false, sx:0, sy:0 };
+  const view = document.getElementById('view-photos');
+  const list = document.getElementById('phList');
+  const statusEl = document.getElementById('phStatus');
+  const moreBtn = document.getElementById('phMore');
 
-  const elView = document.getElementById('view-photos');
-  const elList = document.getElementById('phList');
-  const btnMore = document.getElementById('phMore');
-
-  if (!elView || !elList || !btnMore) return;
+  if (!view || !list || !statusEl || !moreBtn) return;
 
   const lb = document.getElementById('phLightbox');
   const stage = lb?.querySelector('.ph-stage');
@@ -1763,67 +2008,206 @@ document.getElementById('openWA').onclick = () =>
   const btnOut = document.getElementById('phZoomOut');
   const btnReset = document.getElementById('phReset');
   const btnClose = document.getElementById('phClose');
+  const btnOffline = document.getElementById('phOffline');
 
-  function truncate(s, n) {
-    if (!s) return ''; s = String(s);
-    return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+  const state = {
+    items: [],
+    hasMore: false,
+    loading: false,
+    loaded: false,
+    open: false,
+    cur: null,
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    dragging: false,
+    sx: 0,
+    sy: 0
+  };
+  const ENT = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ENT[ch]);
+  const truncate = (value, len) => {
+    if (!value) return '';
+    const s = String(value);
+    return s.length > len ? s.slice(0, len - 1).trimEnd() + '…' : s;
+  };
+
+  function guessExt(url) {
+    if (!url) return 'jpg';
+    const match = url.match(/\.([a-z0-9]{3,4})(?:\?|$)/i);
+    if (match) {
+      const ext = match[1].toLowerCase();
+      if (['jpg','jpeg','png','webp','gif'].includes(ext)) return ext === 'jpeg' ? 'jpg' : ext;
+    }
+    return 'jpg';
   }
 
-  function renderPage() {
-    const end = state.phPage * PAGE;
-    const cur = PH_DATA.slice(0, end);
-    elList.innerHTML = cur.map(it => `
-      <article class="ph-card">
-        <img class="ph-thumb" src="${it.thumb}" alt="${it.title}" loading="lazy" data-id="${it.id}">
-        <div class="ph-meta">
-          <div class="ph-title">${truncate(it.title, 25)}</div>
-          <div class="ph-desc">${truncate(it.summary, 100)}</div>
-        </div>
-      </article>
-    `).join('');
-    elList.querySelectorAll('.ph-thumb').forEach(node => {
-      node.addEventListener('click', () => {
-        const id = node.getAttribute('data-id');
-        const item = PH_DATA.find(x => x.id === id);
-        if (item) openLightbox(item);
+  function setStatus(message, variant) {
+    statusEl.classList.remove('hidden', 'error', 'offline');
+    if (!message) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+      return;
+    }
+    statusEl.textContent = message;
+    if (variant === 'error') statusEl.classList.add('error');
+    else if (variant === 'offline') statusEl.classList.add('offline');
+  }
+
+  function renderGrid() {
+    if (!state.items.length) {
+      list.innerHTML = '';
+    } else {
+      list.innerHTML = state.items.map(item => `
+        <article class="ph-card">
+          <img class="ph-thumb" src="${esc(item.thumb || item.full || '')}" alt="${esc(item.title || '')}" loading="lazy" data-id="${esc(item.id)}">
+          <div class="ph-meta">
+            <div class="ph-title">${truncate(item.title || '', 40)}</div>
+            <div class="ph-desc">${truncate(item.summary || '', 120)}</div>
+          </div>
+        </article>
+      `).join('');
+      list.querySelectorAll('.ph-thumb').forEach(node => {
+        node.addEventListener('click', () => {
+          const id = node.getAttribute('data-id');
+          const item = state.items.find(x => x.id === id);
+          if (item) openLightbox(item);
+        });
       });
-    });
-    btnMore.style.display = (PH_DATA.length > end) ? '' : 'none';
+    }
+    moreBtn.style.display = state.hasMore ? '' : 'none';
+    moreBtn.disabled = state.loading;
   }
 
-  btnMore?.addEventListener('click', () => { state.phPage++; renderPage(); });
+  function handleError(code, reset) {
+    let message = 'Данные временно недоступны.';
+    let variant = 'error';
+    if (code === 'no-config') {
+      message = 'Раздел недоступен (не настроен Firebase).';
+    } else if (code === 'network') {
+      message = 'Нет подключения. Попробуйте позже.';
+      variant = 'offline';
+      network.show('Нет подключения. Показаны кэшированные данные (если есть).', () => fetchPhotos(reset || !state.items.length));
+    } else if (code === 'fb-error') {
+      message = 'Не удалось загрузить фотографии. Повторите попытку позже.';
+    }
+    setStatus(message, variant);
+  }
+
+  async function fetchPhotos(reset) {
+    if (state.loading) return;
+    state.loading = true;
+    if (!state.items.length || reset) {
+      setStatus('Загрузка…', '');
+    }
+    renderGrid();
+    try {
+      const api = await waitForFbApi();
+      if (!api || typeof api.loadPhotos !== 'function') {
+        throw new Error('FB API недоступен');
+      }
+      const result = await api.loadPhotos(!!reset);
+      state.loading = false;
+      if (result && result.error) {
+        handleError(result.error, reset);
+        renderGrid();
+        return;
+      }
+      network.hide();
+      if (reset) {
+        state.items = Array.isArray(result.items) ? result.items.slice() : [];
+      } else if (Array.isArray(result.items)) {
+        state.items = state.items.concat(result.items);
+      }
+      state.hasMore = !!(result && result.hasMore);
+      state.loaded = true;
+      if (!state.items.length) {
+        setStatus('Пока нет фотографий.', '');
+      } else {
+        setStatus('', '');
+      }
+      renderGrid();
+    } catch (err) {
+      console.error('Фото: ошибка загрузки', err);
+      state.loading = false;
+      handleError('fb-error', reset);
+      renderGrid();
+    }
+  }
+
+  function applyTransform() {
+    if (img) {
+      img.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
+    }
+  }
 
   function openLightbox(item) {
-    state.open = true; state.cur = item; state.scale = 1; state.tx = 0; state.ty = 0;
-    img.src = item.full; img.alt = item.title;
-    cap.textContent = truncate(item.title + (item.summary ? ' — ' + item.summary : ''), 100);
-    lb.hidden = false; lb.setAttribute('aria-hidden','false'); lb.classList.add('open');
-    stage.focus();
+    state.open = true;
+    state.cur = item;
+    state.scale = 1;
+    state.tx = 0;
+    state.ty = 0;
+    if (img) {
+      img.src = item.full || item.thumb || '';
+      img.alt = item.title || '';
+    }
+    if (cap) {
+      cap.textContent = truncate((item.title || '') + (item.summary ? ' — ' + item.summary : ''), 140);
+    }
+    if (btnOffline) {
+      const offlineUrl = item.full || item.thumb || '';
+      btnOffline.dataset.url = offlineUrl;
+      btnOffline.dataset.title = item.title || 'Фото';
+      btnOffline.disabled = !offlineUrl;
+    }
+    if (lb) {
+      lb.hidden = false;
+      lb.setAttribute('aria-hidden', 'false');
+      lb.classList.add('open');
+    }
+    stage?.focus();
     applyTransform();
     document.addEventListener('keydown', onKey);
   }
+
   function closeLightbox() {
-    state.open = false; lb.classList.remove('open');
-    lb.setAttribute('aria-hidden','true'); lb.hidden = true;
-    img.src = ''; document.removeEventListener('keydown', onKey);
+    state.open = false;
+    if (lb) {
+      lb.classList.remove('open');
+      lb.setAttribute('aria-hidden', 'true');
+      lb.hidden = true;
+    }
+    if (img) img.src = '';
+    document.removeEventListener('keydown', onKey);
   }
-  function onKey(e){ if (e.key === 'Escape') closeLightbox(); }
-  function applyTransform() { img.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`; }
+
+  function onKey(e) {
+    if (e.key === 'Escape') closeLightbox();
+  }
+
   function zoomAt(factor, cx, cy) {
     const prev = state.scale;
     const next = Math.min(6, Math.max(1, prev * factor));
     if (next === prev) return;
-    const rect = img.getBoundingClientRect();
-    const ox = cx - (rect.left + rect.width / 2);
-    const oy = cy - (rect.top + rect.height / 2);
-    state.tx = (state.tx - ox) * (next/prev) + ox;
-    state.ty = (state.ty - oy) * (next/prev) + oy;
-    state.scale = next; applyTransform();
+    if (img) {
+      const rect = img.getBoundingClientRect();
+      const ox = cx - (rect.left + rect.width / 2);
+      const oy = cy - (rect.top + rect.height / 2);
+      state.tx = (state.tx - ox) * (next / prev) + ox;
+      state.ty = (state.ty - oy) * (next / prev) + oy;
+    }
+    state.scale = next;
+    applyTransform();
   }
 
-  btnIn?.addEventListener('click', () => zoomAt(1.25, window.innerWidth/2, window.innerHeight/2));
-  btnOut?.addEventListener('click', () => zoomAt(0.8,  window.innerWidth/2, window.innerHeight/2));
-  btnReset?.addEventListener('click', () => { state.scale=1; state.tx=0; state.ty=0; applyTransform(); });
+  btnIn?.addEventListener('click', () => zoomAt(1.25, window.innerWidth / 2, window.innerHeight / 2));
+  btnOut?.addEventListener('click', () => zoomAt(0.8, window.innerWidth / 2, window.innerHeight / 2));
+  btnReset?.addEventListener('click', () => {
+    state.scale = 1;
+    state.tx = 0;
+    state.ty = 0;
+    applyTransform();
+  });
   btnClose?.addEventListener('click', closeLightbox);
   backdrop?.addEventListener('click', closeLightbox);
 
@@ -1832,7 +2216,7 @@ document.getElementById('openWA').onclick = () =>
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.15 : 0.87;
     zoomAt(factor, e.clientX, e.clientY);
-  }, { passive:false });
+  }, { passive: false });
 
   stage?.addEventListener('dblclick', (e) => {
     e.preventDefault();
@@ -1841,97 +2225,119 @@ document.getElementById('openWA').onclick = () =>
     zoomAt(factor, e.clientX, e.clientY);
   });
 
-  function onPointerDown(e){
+  function onPointerDown(e) {
     if (!state.open) return;
-    state.dragging = true; state.sx = e.clientX; state.sy = e.clientY;
-    stage.setPointerCapture?.(e.pointerId || 1);
+    state.dragging = true;
+    state.sx = e.clientX;
+    state.sy = e.clientY;
+    stage?.setPointerCapture?.(e.pointerId || 1);
   }
-  function onPointerMove(e){
+
+  function onPointerMove(e) {
     if (!state.open || !state.dragging) return;
-    const dx = e.clientX - state.sx; const dy = e.clientY - state.sy;
-    state.sx = e.clientX; state.sy = e.clientY;
-    if (state.scale > 1) { state.tx += dx; state.ty += dy; applyTransform(); }
+    const dx = e.clientX - state.sx;
+    const dy = e.clientY - state.sy;
+    state.sx = e.clientX;
+    state.sy = e.clientY;
+    if (state.scale > 1) {
+      state.tx += dx;
+      state.ty += dy;
+      applyTransform();
+    }
   }
-  function onPointerUp(){ state.dragging = false; }
+
+  function onPointerUp() {
+    state.dragging = false;
+  }
 
   ['pointerdown','pointermove','pointerup','pointercancel','pointerleave'].forEach(type => {
     stage?.addEventListener(type, (e) => {
-      if (type==='pointerdown') onPointerDown(e);
-      else if (type==='pointermove') onPointerMove(e);
-      else onPointerUp(e);
-    }, { passive:false });
+      if (type === 'pointerdown') onPointerDown(e);
+      else if (type === 'pointermove') onPointerMove(e);
+      else onPointerUp();
+    }, { passive: false });
   });
 
+  btnOffline?.addEventListener('click', () => {
+    if (!state.cur) return;
+    const offlineUrl = btnOffline.dataset.url;
+    if (!offlineUrl) return;
+    const ext = guessExt(offlineUrl);
+    openWithNativeCache(offlineUrl, 'img', safeFileName(btnOffline.dataset.title || 'Фото', ext));
+  });
+
+  moreBtn.addEventListener('click', () => fetchPhotos(false));
+
   function showByHash() {
-    const hash = location.hash.replace('#','');
+    const hash = location.hash.replace('#', '');
     const isPhotos = (hash === 'photos');
-    elView.hidden = !isPhotos;
-    if (isPhotos) { state.phPage = 1; renderPage(); }
+    view.hidden = !isPhotos;
+    if (isPhotos && !state.loaded && !state.loading) {
+      fetchPhotos(true);
+    }
     if (!isPhotos && state.open) closeLightbox();
   }
+
   window.addEventListener('hashchange', showByHash);
   showByHash();
 })();
 </script>
 <script>
 (() => {
-  // ===== Локальные данные контактов (заменим на админку позже)
-  const CONTACTS = {
-    company: "Nautilus Siberia",
-    address: "Россия, Новосибирск, ул. Примерная, 1",
-    phones: [
-      { label: "Офис",   number: "+7 (383) 123-45-67" },
-      { label: "Продажи", number: "+7 (913) 555-66-77" }
-    ],
-    emails: [
-      { label: "Общий",   email: "info@example.com" },
-      { label: "Заказы",  email: "orders@example.com" }
-    ],
-    websites: [
-      { label: "Сайт", url: "https://example.com" }
-    ],
-    messengers: [
-      { label: "Telegram", url: "https://t.me/example" },
-      { label: "WhatsApp", url: "https://wa.me/79135556677" }
-    ],
-    hours: [
-      "Пн–Пт: 09:00–18:00",
-      "Сб–Вс: по договорённости"
-    ],
-    map: {
-      label: "Открыть на карте",
-      url: "https://maps.google.com/?q=Новосибирск, ул. Примерная, 1"
-    }
-  };
+  const helpers = window.AppNative || {};
+  const waitForFbApi = helpers.waitForFbApi || (async () => window.FB_API);
+  const network = window.NetworkBanner || { show: () => {}, hide: () => {} };
 
   const view = document.getElementById('view-contacts');
-  const box  = document.getElementById('ctContainer');
+  const box = document.getElementById('ctContainer');
+  const statusEl = document.getElementById('ctStatus');
 
-  function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-  function telHref(n){ return 'tel:' + n.replace(/[^\d+]/g,''); }
-  function mailHref(e){ return 'mailto:' + e; }
+  if (!view || !box || !statusEl) return;
 
-  function renderContacts() {
-    if (!box) return;
-    const c = CONTACTS;
+  const state = { loading: false, loaded: false };
+  const ENT = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ENT[ch]);
+  const telHref = (value) => 'tel:' + String(value ?? '').replace(/[^\d+]/g, '');
+  const mailHref = (value) => 'mailto:' + String(value ?? '');
+
+  function setStatus(message, variant) {
+    statusEl.classList.remove('hidden', 'error', 'offline');
+    if (!message) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+      return;
+    }
+    statusEl.textContent = message;
+    if (variant === 'error') statusEl.classList.add('error');
+    else if (variant === 'offline') statusEl.classList.add('offline');
+  }
+
+  function renderContacts(data) {
+    const phones = Array.isArray(data.phones) ? data.phones : [];
+    const emails = Array.isArray(data.emails) ? data.emails : [];
+    const websites = Array.isArray(data.websites) ? data.websites : [];
+    const messengers = Array.isArray(data.messengers) ? data.messengers : [];
+    const hours = Array.isArray(data.hours) ? data.hours : [];
+    const map = data.map || {};
+
     box.innerHTML = `
       <div class="ct-card">
-        <div class="ct-row"><div class="ct-key">Компания</div><div class="ct-val">${esc(c.company)}</div></div>
-        <div class="ct-row"><div class="ct-key">Адрес</div><div class="ct-val">${esc(c.address)}</div></div>
+        <div class="ct-row"><div class="ct-key">Компания</div><div class="ct-val">${esc(data.company || '')}</div></div>
+        <div class="ct-row"><div class="ct-key">Адрес</div><div class="ct-val">${esc(data.address || '')}</div></div>
       </div>
 
       <div class="ct-card">
         <div class="ct-row"><div class="ct-key">Телефон</div>
           <div class="ct-val">
             <ul class="ct-list">
-              ${ (c.phones||[]).map(p=>`<li>${esc(p.label)} — <a href="${telHref(p.number)}">${esc(p.number)}</a></li>`).join('') }
+              ${phones.map(p => `<li>${esc(p.label || '')} — <a href="${telHref(p.number)}">${esc(p.number || '')}</a></li>`).join('')}
             </ul>
           </div>
         </div>
         <div class="ct-row"><div class="ct-key">Email</div>
           <div class="ct-val">
             <ul class="ct-list">
-              ${ (c.emails||[]).map(m=>`<li>${esc(m.label)} — <a href="${mailHref(m.email)}">${esc(m.email)}</a></li>`).join('') }
+              ${emails.map(m => `<li>${esc(m.label || '')} — <a href="${mailHref(m.email)}">${esc(m.email || '')}</a></li>`).join('')}
             </ul>
           </div>
         </div>
@@ -1940,12 +2346,12 @@ document.getElementById('openWA').onclick = () =>
       <div class="ct-card">
         <div class="ct-row"><div class="ct-key">Сайт</div>
           <div class="ct-val ct-actions">
-            ${ (c.websites||[]).map(w=>`<a class="ct-btn" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.label)}</a>`).join('') }
+            ${websites.map(w => `<a class="ct-btn" href="${esc(w.url || '#')}" target="_blank" rel="noopener">${esc(w.label || 'Сайт')}</a>`).join('')}
           </div>
         </div>
         <div class="ct-row"><div class="ct-key">Мессенджеры</div>
           <div class="ct-val ct-actions">
-            ${ (c.messengers||[]).map(m=>`<a class="ct-btn" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join('') }
+            ${messengers.map(m => `<a class="ct-btn" href="${esc(m.url || '#')}" target="_blank" rel="noopener">${esc(m.label || '')}</a>`).join('')}
           </div>
         </div>
       </div>
@@ -1953,28 +2359,275 @@ document.getElementById('openWA').onclick = () =>
       <div class="ct-card">
         <div class="ct-row"><div class="ct-key">График</div>
           <div class="ct-val">
-            <ul class="ct-list">${ (c.hours||[]).map(h=>`<li>${esc(h)}</li>`).join('') }</ul>
+            <ul class="ct-list">${hours.map(h => `<li>${esc(h)}</li>`).join('')}</ul>
           </div>
         </div>
         <div class="ct-row"><div class="ct-key">Карта</div>
           <div class="ct-val">
-            <a class="ct-btn" href="${esc(c.map?.url||'#')}" target="_blank" rel="noopener">${esc(c.map?.label||"Открыть на карте")}</a>
+            <a class="ct-btn" href="${esc(map.url || '#')}" target="_blank" rel="noopener">${esc(map.label || 'Открыть на карте')}</a>
           </div>
         </div>
       </div>
     `;
   }
 
-  // Показ экрана по hash (#contacts)
-  function showByHash(){
-    const isContacts = location.hash.replace('#','') === 'contacts';
-    if (!view) return;
-    view.hidden = !isContacts;
-    if (isContacts) renderContacts();
+  function handleError(code) {
+    let message = 'Контакты временно недоступны.';
+    let variant = 'error';
+    if (code === 'no-config') {
+      message = 'Раздел недоступен (не настроен Firebase).';
+    } else if (code === 'network') {
+      message = 'Нет подключения. Попробуйте позже.';
+      variant = 'offline';
+      network.show('Нет подключения. Показаны кэшированные данные (если есть).', () => fetchContacts());
+    } else if (code === 'fb-error') {
+      message = 'Не удалось загрузить контакты. Повторите попытку позже.';
+    }
+    setStatus(message, variant);
   }
+
+  async function fetchContacts() {
+    if (state.loading) return;
+    state.loading = true;
+    setStatus('Загрузка…', '');
+    try {
+      const api = await waitForFbApi();
+      if (!api || typeof api.loadContacts !== 'function') {
+        throw new Error('FB API недоступен');
+      }
+      const result = await api.loadContacts();
+      state.loading = false;
+      if (result && result.error) {
+        handleError(result.error);
+        return;
+      }
+      network.hide();
+      const data = result?.data || null;
+      state.loaded = true;
+      if (!data) {
+        box.innerHTML = '';
+        setStatus('Контакты временно недоступны.', '');
+        return;
+      }
+      setStatus('', '');
+      renderContacts(data);
+    } catch (err) {
+      console.error('Контакты: ошибка загрузки', err);
+      state.loading = false;
+      handleError('fb-error');
+    }
+  }
+
+  function showByHash() {
+    const isContacts = location.hash.replace('#', '') === 'contacts';
+    view.hidden = !isContacts;
+    if (isContacts && !state.loaded && !state.loading) {
+      fetchContacts();
+    }
+  }
+
   window.addEventListener('hashchange', showByHash);
   showByHash();
 })();
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
+  import { getFirestore, collection, doc, query, orderBy, limit, startAfter, getDocs, getDoc, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
+  import { getStorage, ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-storage.js";
+
+  const readyEvent = () => document.dispatchEvent(new CustomEvent('fb-ready'));
+
+  if (!window.FB_API) {
+    window.FB_API = {
+      enabled: false,
+      ready: false,
+      async loadLiterature() { return { items: [], hasMore: false, error: 'not-ready' }; },
+      async loadPhotos() { return { items: [], hasMore: false, error: 'not-ready' }; },
+      async loadDocuments() { return { items: [], hasMore: false, error: 'not-ready' }; },
+      async loadContacts() { return { data: null, error: 'not-ready' }; }
+    };
+  }
+
+  const cfg = window.cfg?.firebase || null;
+  const requiredKeys = ['apiKey','authDomain','projectId','appId','storageBucket'];
+  const missingConfig = !cfg || requiredKeys.some(key => {
+    const val = cfg[key];
+    return !val || /^YOUR_/i.test(String(val));
+  });
+
+  const stubApi = (error) => ({
+    enabled: false,
+    ready: true,
+    async loadLiterature() { return { items: [], hasMore: false, error }; },
+    async loadPhotos() { return { items: [], hasMore: false, error }; },
+    async loadDocuments() { return { items: [], hasMore: false, error }; },
+    async loadContacts() { return { data: null, error }; }
+  });
+
+  if (missingConfig) {
+    window.FB_API = stubApi('no-config');
+    readyEvent();
+  } else {
+    try {
+      const app = initializeApp(cfg);
+      const db = getFirestore(app);
+      const storage = getStorage(app);
+      try {
+        await enableIndexedDbPersistence(db);
+      } catch (err) {
+        console.warn('Firestore persistence unavailable', err?.message || err);
+      }
+
+      const pageSize = window.cfg?.pagination?.pageSize || 6;
+      const errorFrom = (err) => {
+        const code = err?.code || '';
+        if (code === 'unavailable') return 'network';
+        if (code === 'permission-denied') return 'fb-error';
+        if (code === 'failed-precondition' || code === 'unimplemented') return 'fb-error';
+        return 'fb-error';
+      };
+
+      const fileUrlFrom = async (pathOrUrl) => {
+        if (!pathOrUrl) return null;
+        if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+        try {
+          return await getDownloadURL(ref(storage, pathOrUrl));
+        } catch (err) {
+          console.warn('getDownloadURL failed', err?.message || err);
+          return null;
+        }
+      };
+
+      const literatureCol = collection(db, 'literature');
+      const photosCol = collection(db, 'photos');
+      const documentsCol = collection(db, 'documents');
+
+      let literatureCursor = null;
+      let photosCursor = null;
+      let documentsCursor = null;
+
+      async function loadLiterature(reset = false) {
+        if (reset) literatureCursor = null;
+        try {
+          let q = query(literatureCol, orderBy('createdAt', 'desc'), limit(pageSize));
+          if (!reset && literatureCursor) {
+            q = query(literatureCol, orderBy('createdAt', 'desc'), startAfter(literatureCursor), limit(pageSize));
+          }
+          const snap = await getDocs(q);
+          const docs = snap.docs;
+          if (docs.length) {
+            literatureCursor = docs[docs.length - 1];
+          } else if (reset) {
+            literatureCursor = null;
+          }
+          const items = await Promise.all(docs.map(async (docSnap) => {
+            const data = docSnap.data() || {};
+            return {
+              id: docSnap.id,
+              title: data.title || '',
+              summary: data.summary || '',
+              mime: data.mime || 'application/pdf',
+              url: await fileUrlFrom(data.fileUrl || data.filePath || '')
+            };
+          }));
+          return { items, hasMore: docs.length === pageSize };
+        } catch (err) {
+          console.error('loadLiterature error', err);
+          return { items: [], hasMore: false, error: errorFrom(err) };
+        }
+      }
+
+      async function loadPhotos(reset = false) {
+        if (reset) photosCursor = null;
+        try {
+          let q = query(photosCol, orderBy('createdAt', 'desc'), limit(pageSize));
+          if (!reset && photosCursor) {
+            q = query(photosCol, orderBy('createdAt', 'desc'), startAfter(photosCursor), limit(pageSize));
+          }
+          const snap = await getDocs(q);
+          const docs = snap.docs;
+          if (docs.length) {
+            photosCursor = docs[docs.length - 1];
+          } else if (reset) {
+            photosCursor = null;
+          }
+          const items = await Promise.all(docs.map(async (docSnap) => {
+            const data = docSnap.data() || {};
+            return {
+              id: docSnap.id,
+              title: data.title || '',
+              summary: data.summary || '',
+              thumb: await fileUrlFrom(data.thumbUrl || data.thumbPath || data.fullUrl || data.fullPath || ''),
+              full: await fileUrlFrom(data.fullUrl || data.fullPath || '')
+            };
+          }));
+          return { items, hasMore: docs.length === pageSize };
+        } catch (err) {
+          console.error('loadPhotos error', err);
+          return { items: [], hasMore: false, error: errorFrom(err) };
+        }
+      }
+
+      async function loadDocuments(reset = false) {
+        if (reset) documentsCursor = null;
+        try {
+          let q = query(documentsCol, orderBy('createdAt', 'desc'), limit(pageSize));
+          if (!reset && documentsCursor) {
+            q = query(documentsCol, orderBy('createdAt', 'desc'), startAfter(documentsCursor), limit(pageSize));
+          }
+          const snap = await getDocs(q);
+          const docs = snap.docs;
+          if (docs.length) {
+            documentsCursor = docs[docs.length - 1];
+          } else if (reset) {
+            documentsCursor = null;
+          }
+          const items = await Promise.all(docs.map(async (docSnap) => {
+            const data = docSnap.data() || {};
+            return {
+              id: docSnap.id,
+              title: data.title || '',
+              summary: data.summary || '',
+              mime: data.mime || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              downloadUrl: await fileUrlFrom(data.docUrl || data.docPath || ''),
+              derivedPdfUrl: await fileUrlFrom(data.derivedPdfUrl || data.derivedPdfPath || ''),
+              createdAt: data.createdAt ? data.createdAt.toString?.() || '' : '',
+              version: data.version ?? ''
+            };
+          }));
+          return { items, hasMore: docs.length === pageSize };
+        } catch (err) {
+          console.error('loadDocuments error', err);
+          return { items: [], hasMore: false, error: errorFrom(err) };
+        }
+      }
+
+      async function loadContacts() {
+        try {
+          const snap = await getDoc(doc(db, 'settings', 'contacts'));
+          return snap.exists() ? { data: snap.data() || null } : { data: null };
+        } catch (err) {
+          console.error('loadContacts error', err);
+          return { data: null, error: errorFrom(err) };
+        }
+      }
+
+      window.FB_API = {
+        enabled: true,
+        ready: true,
+        loadLiterature,
+        loadPhotos,
+        loadDocuments,
+        loadContacts
+      };
+      readyEvent();
+    } catch (err) {
+      console.error('Firebase init error', err);
+      const code = err?.code === 'unavailable' ? 'network' : 'fb-error';
+      window.FB_API = stubApi(code);
+      readyEvent();
+    }
+  }
 </script>
 </body>
 </html>
