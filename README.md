@@ -14,3 +14,6 @@ This project wraps your HTML calculator into an Android WebView app.
 
 ## Replace HTML
 Put your file at `app/src/main/assets/index.html` (already added).
+
+## Примечание по документам
+Временные шаблоны DOCX встроены прямо в `index.html` как Base64-строки, чтобы в репозитории не было бинарных файлов. В рабочем окружении файлы можно будет подменить загрузкой из хранилища или админ-панели.
