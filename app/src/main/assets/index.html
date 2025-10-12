@@ -4,6 +4,13 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Nautilus Siberia Playing Cards Company — калькулятор стоимости тиража</title>
+<script>
+window.cfg = window.cfg || {
+  firebase: {},
+  admin: { email: 'naucards@yandex.ru' },
+  useMock: false
+};
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A2512'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-size='30' fill='%23E6C266'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <style>
@@ -71,6 +78,14 @@ textarea{min-height:90px;resize:vertical}
 .nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
 .right{margin-left:auto}
 .hidden{display:none !important}
+.config-admin{margin:12px 0;padding:12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--b2)}
+.config-admin .admin-mode{font-size:13px;color:var(--muted)}
+.config-admin .admin-login{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.config-admin .admin-login .field{display:flex;flex-direction:column;flex:1 1 200px;min-width:160px;gap:4px}
+.config-admin .admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.config-admin .admin-status{margin-top:8px;font-size:13px;color:var(--muted)}
+.config-admin .admin-status.error{color:#fbd5c5}
+.config-admin .admin-status.success{color:#86f0a4}
 
 /* Бренд в шапке: адаптивная надпись NSPCC */
 .logo.brand{
@@ -377,6 +392,28 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
     <button class="x" id="calcConfigClose" aria-label="Закрыть">✕</button>
     <h3>Настройка расчётов</h3>
     <div id="calcConfigError" class="section-status error hidden"></div>
+    <div id="adminAccess" class="config-admin">
+      <div id="adminModeLabel" class="admin-mode"></div>
+      <form id="adminLoginForm" class="admin-login" autocomplete="on">
+        <div class="field">
+          <label for="adminEmail">E-mail</label>
+          <input id="adminEmail" type="email" inputmode="email" autocomplete="username" placeholder="admin@example.com">
+        </div>
+        <div class="field">
+          <label for="adminPassword">Пароль</label>
+          <input id="adminPassword" type="password" autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <div class="field" style="flex:0 0 auto;align-self:flex-end">
+          <button id="adminLoginBtn" class="btn secondary" type="submit">Войти</button>
+        </div>
+      </form>
+      <div class="admin-actions">
+        <button id="adminLoadRemote" class="btn secondary" type="button">Загрузить из Firebase</button>
+        <button id="adminSaveRemote" class="btn" type="button">Сохранить в Firebase</button>
+        <button id="adminLogoutBtn" class="btn ghost small" type="button">Выйти</button>
+      </div>
+      <div id="adminAuthStatus" class="admin-status"></div>
+    </div>
     <div class="config-sections">
       <section class="config-section" aria-labelledby="cfgMaterialsTitle">
         <h4 id="cfgMaterialsTitle">Материалы</h4>
@@ -601,6 +638,21 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
         </div>
         <div class="config-hint">Объёмный вес рассчитывается через делитель (например, 6000 для авиа). Итоговая стоимость = max(базовая + ставка × вес, минимум).</div>
       </section>
+      <section class="config-section" aria-labelledby="cfgMenuTitle">
+        <h4 id="cfgMenuTitle">Меню сайта</h4>
+        <table id="menuTable" class="config-table">
+          <thead>
+            <tr>
+              <th scope="col">Название</th>
+              <th scope="col">Ссылка</th>
+              <th scope="col" class="config-actions" aria-label="Удалить"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button id="menuAddRow" class="config-add-row" type="button">+ Пункт</button>
+        <div class="config-hint">Пункты меню отображаются в шторке навигации. Укажите текст и ссылку (можно якорь вида #section).</div>
+      </section>
     </div>
     <div class="actions">
       <button id="calcConfigApply" class="btn" type="button">Применить</button>
@@ -755,6 +807,12 @@ function enableDismiss(backdrop, closeSelectors){
       rates:{base:0, per_kg:107, rub_per_kg:107, rub_per_m3:null, min:0}
     }
   };
+  const DEFAULT_MENU_ITEMS=[
+    {label:'Документы',href:'#documents'},
+    {label:'Литература',href:'#literature'},
+    {label:'Галерея',href:'#gallery'},
+    {label:'Контакты',href:'#contacts'}
+  ];
   const $=id=>document.getElementById(id), qsa=(s,r=document)=>Array.from(r.querySelectorAll(s));
   const fmtRUB=x=>`${Math.round(x).toLocaleString('ru-RU')} ₽`;
   const isMobile=()=>/Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent);
@@ -790,6 +848,78 @@ function enableDismiss(backdrop, closeSelectors){
     return root;
   };
   const APP_CONFIG_ROOT=ensureAppConfig();
+  const MENU_STORAGE_KEY='menu_items_master';
+  const ensureMenuState=()=>{
+    const root=window.APP_MENU=window.APP_MENU||{};
+    if(!Array.isArray(root.defaults)) root.defaults=cloneDeep(DEFAULT_MENU_ITEMS);
+    if(!Array.isArray(root.overrides)){
+      try{
+        const stored=JSON.parse(localStorage.getItem(MENU_STORAGE_KEY)||'[]');
+        root.overrides=Array.isArray(stored)?stored:[];
+      }catch(e){
+        root.overrides=[];
+      }
+    }
+    if(!Array.isArray(root.current)){
+      root.current=(root.overrides&&root.overrides.length)
+        ? cloneDeep(root.overrides)
+        : cloneDeep(root.defaults);
+    }
+    return root;
+  };
+  const MENU_ROOT=ensureMenuState();
+  function refreshMenuCurrent(){
+    MENU_ROOT.current=(MENU_ROOT.overrides&&MENU_ROOT.overrides.length)
+      ? cloneDeep(MENU_ROOT.overrides)
+      : cloneDeep(MENU_ROOT.defaults);
+    return MENU_ROOT.current;
+  }
+  const getMenuState=()=>cloneDeep(MENU_ROOT.current||refreshMenuCurrent());
+  function persistMenuOverrides(){
+    try{
+      if(MENU_ROOT.overrides&&MENU_ROOT.overrides.length){
+        localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(MENU_ROOT.overrides));
+      } else {
+        localStorage.removeItem(MENU_STORAGE_KEY);
+      }
+    }catch(e){}
+  }
+  function sanitizeMenuItems(items){
+    if(!Array.isArray(items)) return [];
+    return items.map(item=>{
+      const label=(typeof item?.label==='string'?item.label:String(item?.label||'')).trim();
+      const href=(typeof item?.href==='string'?item.href:String(item?.href||'#')).trim();
+      return {label, href:href||'#'};
+    }).filter(item=>item.label||item.href);
+  }
+  function renderMenuList(items){
+    const list=$('menuList');
+    if(!list) return;
+    const data=sanitizeMenuItems(Array.isArray(items)?items:getMenuState());
+    list.innerHTML='';
+    if(!data.length){
+      const empty=document.createElement('li');
+      empty.className='small muted';
+      empty.textContent='Нет пунктов меню';
+      list.appendChild(empty);
+      return;
+    }
+    data.forEach(item=>{
+      const li=document.createElement('li');
+      const link=document.createElement('a');
+      link.className='menu-link';
+      link.href=item.href||'#';
+      link.textContent=item.label||item.href||'—';
+      li.appendChild(link);
+      list.appendChild(li);
+    });
+  }
+  function setMenuOverrides(items){
+    MENU_ROOT.overrides=sanitizeMenuItems(items);
+    persistMenuOverrides();
+    refreshMenuCurrent();
+    renderMenuList(MENU_ROOT.current);
+  }
   const refreshCurrentConfig = () => {
     APP_CONFIG_ROOT.current = deepMerge(
       cloneDeep(APP_CONFIG_ROOT.defaults.calculator),
@@ -1548,6 +1678,7 @@ document.getElementById('openWA').onclick = () =>
   (function init(){
     document.getElementById('fx').value = state.fx = state.fx || '81,55';
     syncDeckChips(getCfg());
+    renderMenuList();
     applyStateToUI();
     const param=new URL(location.href).searchParams.get('q'); if(param){ try{const obj=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(param))))); Object.assign(state,obj); applyStateToUI(); stepTo(6);}catch(e){} }
   })();
@@ -1576,6 +1707,7 @@ document.getElementById('openWA').onclick = () =>
     const plasticTBody=$('calcPlasticTable')?.querySelector('tbody');
     const coatingTBody=$('calcCoatingTable')?.querySelector('tbody');
     const deckTBody=$('calcDeckTable')?.querySelector('tbody');
+    const menuTBody=$('menuTable')?.querySelector('tbody');
     const boxBodies={};
     BOX_FORMS.forEach(b=>{const tbl=$(`boxTable-${b.id}`); if(tbl) boxBodies[b.id]=tbl.querySelector('tbody');});
 
@@ -1977,6 +2109,62 @@ document.getElementById('openWA').onclick = () =>
       next.logistics.rates.min = rateMin ?? 0;
     }
 
+    function addMenuRow(data={}){
+      if(!menuTBody) return;
+      const tr=document.createElement('tr');
+      const labelInput=createInput('text');
+      labelInput.dataset.field='label';
+      labelInput.value=data.label||'';
+      const hrefInput=createInput('text');
+      hrefInput.dataset.field='href';
+      hrefInput.value=data.href||'';
+      [labelInput,hrefInput].forEach(inp=>{const td=document.createElement('td'); td.appendChild(inp); tr.appendChild(td);});
+      const removeBtn=document.createElement('button');
+      removeBtn.type='button';
+      removeBtn.className='btn ghost small';
+      removeBtn.textContent='×';
+      removeBtn.style.padding='4px 8px';
+      removeBtn.onclick=()=>tr.remove();
+      const tdRemove=document.createElement('td');
+      tdRemove.className='config-actions';
+      tdRemove.appendChild(removeBtn);
+      tr.appendChild(tdRemove);
+      menuTBody.appendChild(tr);
+    }
+
+    function renderMenuEditor(items){
+      if(!menuTBody) return;
+      clearNode(menuTBody);
+      const rows=Array.isArray(items)&&items.length?items:getMenuState();
+      if(rows.length){
+        rows.forEach(item=>addMenuRow(item));
+      } else {
+        addMenuRow({});
+      }
+    }
+
+    function collectMenu(errors){
+      if(!menuTBody) return [];
+      const rows=[...menuTBody.querySelectorAll('tr')];
+      if(!rows.length){
+        errors.push('Меню: добавьте хотя бы одну строку.');
+        return [];
+      }
+      const items=[];
+      rows.forEach((row,i)=>{
+        const label=(row.querySelector('[data-field="label"]').value||'').trim();
+        const href=(row.querySelector('[data-field="href"]').value||'').trim();
+        if(!label && !href) return;
+        if(!href){
+          errors.push(`Меню: укажите ссылку (строка ${i+1}).`);
+          return;
+        }
+        items.push({label,href});
+      });
+      if(!items.length) errors.push('Меню: заполните хотя бы один пункт.');
+      return items;
+    }
+
     function openConfig(){
       const cfg=getCfg();
       configError.classList.add('hidden');
@@ -1987,6 +2175,7 @@ document.getElementById('openWA').onclick = () =>
       renderBoxes(cfg);
       renderYellow(cfg);
       renderLogistics(cfg);
+      renderMenuEditor(getMenuState());
       showModal(configModal);
     }
 
@@ -2001,6 +2190,7 @@ document.getElementById('openWA').onclick = () =>
       collectBoxes(next,errors);
       collectYellow(next);
       collectLogistics(next);
+      const menuItems=collectMenu(errors);
       if(errors.length){
         if(configError){
           configError.innerHTML='<b>Исправьте ошибки:</b><br>'+errors.map(e=>'• '+e).join('<br>');
@@ -2012,6 +2202,7 @@ document.getElementById('openWA').onclick = () =>
       if(configError) configError.classList.add('hidden');
       syncDeckChips(next);
       applyConfig(next);
+      setMenuOverrides(menuItems);
       hideModal(configModal);
     }
 
@@ -2021,10 +2212,15 @@ document.getElementById('openWA').onclick = () =>
     $('calcCoatingAdd')?.addEventListener('click',()=>addCoatingRow({}));
     $('calcDeckAdd')?.addEventListener('click',()=>addDeckRow({}));
     document.querySelectorAll('[data-box-add]').forEach(btn=>btn.addEventListener('click',()=>addBoxRow(btn.dataset.boxAdd,{})));
+    $('menuAddRow')?.addEventListener('click',()=>addMenuRow({}));
     $('calcConfigApply')?.addEventListener('click',applyConfigModal);
     $('calcConfigCancel')?.addEventListener('click',()=>hideModal(configModal));
     enableDismiss(configModal, ['#calcConfigClose','#calcConfigCancel']);
   }
+
+  window.getCalcConfig = getCfg;
+  window.getMenuItems = () => getMenuState();
+  window.setMenuItems = setMenuOverrides;
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
 })();
@@ -2062,12 +2258,7 @@ document.getElementById('openWA').onclick = () =>
 
 <aside id="menuDrawer" class="menu-drawer" aria-hidden="true">
   <nav aria-label="Основное меню">
-    <ul class="menu-list">
-      <li><a href="#documents" class="menu-link">Документы</a></li>
-      <li><a href="#literature" class="menu-link">Литература</a></li>
-      <li><a href="#gallery"   class="menu-link">Галерея</a></li>
-      <li><a href="#contacts"  class="menu-link">Контакты</a></li>
-    </ul>
+    <ul id="menuList" class="menu-list"></ul>
     <button id="menuClose" class="menu-close" aria-label="Закрыть меню">×</button>
   </nav>
 </aside>
@@ -2130,11 +2321,276 @@ document.getElementById('openWA').onclick = () =>
   btn.addEventListener('click', openMenu);
   closeBtn.addEventListener('click', closeMenu);
   overlay.addEventListener('click', closeMenu);
-  drawer.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', closeMenu));
+  drawer.addEventListener('click', e => {
+    if (e.target.closest('.menu-link')) closeMenu();
+  });
 
 })();
 </script>
 
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script>
+(function(){
+  const adminWrap=document.getElementById('adminAccess');
+  if(!adminWrap) return;
+  const cfg=window.cfg||{};
+  const firebaseConfig=cfg.firebase||{};
+  const hasFirebaseConfig=!!(firebaseConfig && typeof firebaseConfig==='object' && Object.values(firebaseConfig).some(v=>v));
+  const useMock=!!cfg.useMock || !hasFirebaseConfig;
+  const adminEmail=(cfg.admin&&cfg.admin.email)||'';
+  const loginForm=document.getElementById('adminLoginForm');
+  const emailInput=document.getElementById('adminEmail');
+  const passwordInput=document.getElementById('adminPassword');
+  const saveBtn=document.getElementById('adminSaveRemote');
+  const loadBtn=document.getElementById('adminLoadRemote');
+  const logoutBtn=document.getElementById('adminLogoutBtn');
+  const statusEl=document.getElementById('adminAuthStatus');
+  const modeLabel=document.getElementById('adminModeLabel');
+  const CONFIG_STORAGE_KEY='cfg_calc_master';
+  const MENU_STORAGE_KEY='menu_items_master';
+
+  function setStatus(message,type){
+    if(!statusEl) return;
+    statusEl.textContent=message||'';
+    statusEl.classList.remove('error','success');
+    if(type==='error') statusEl.classList.add('error');
+    else if(type==='success') statusEl.classList.add('success');
+  }
+  function toggleButtons(enabled){
+    [saveBtn,loadBtn].forEach(btn=>{ if(btn) btn.disabled=!enabled; });
+  }
+  function clone(obj){
+    try{return JSON.parse(JSON.stringify(obj));}
+    catch(e){return obj;}
+  }
+  function configForSave(){
+    const root=window.APP_CONFIG||{};
+    return clone({
+      defaults: root.defaults||{},
+      overrides: root.overrides||{},
+      current: root.current||{}
+    });
+  }
+  function menuForSave(){
+    return clone(window.getMenuItems?window.getMenuItems():[]);
+  }
+  function applyRemoteConfig(remote){
+    if(!remote || typeof remote!=='object') return;
+    const data=clone(remote);
+    if(data.defaults){
+      window.APP_CONFIG=window.APP_CONFIG||{};
+      window.APP_CONFIG.defaults=data.defaults;
+      if(data.defaults.calculator){
+        window.APP_CONFIG.defaults.calculator=data.defaults.calculator;
+      }
+    }
+    const overrides=data.overrides || data.current || data;
+    if(overrides && window.applyConfig){
+      window.applyConfig(clone(overrides));
+    }
+  }
+  function applyRemoteMenu(items){
+    if(Array.isArray(items) && window.setMenuItems){
+      window.setMenuItems(clone(items));
+    }
+  }
+  function mapAuthError(err){
+    if(!err) return 'Ошибка авторизации.';
+    const code=err.code||'';
+    if(code.includes('wrong-password')) return 'Неверный пароль.';
+    if(code.includes('user-not-found')) return 'Пользователь не найден.';
+    if(code.includes('too-many-requests')) return 'Слишком много попыток, попробуйте позже.';
+    if(code.includes('network')) return 'Сетевая ошибка, попробуйте позже.';
+    return err.message || String(code) || 'Ошибка авторизации.';
+  }
+
+  if(emailInput && !emailInput.value && adminEmail){
+    emailInput.value=adminEmail;
+  }
+  logoutBtn && logoutBtn.classList.add('hidden');
+
+  if(useMock){
+    adminWrap.dataset.mode='mock';
+    modeLabel && (modeLabel.textContent='Режим: MOCK (локальное хранилище)');
+    loginForm && loginForm.classList.add('hidden');
+    toggleButtons(true);
+    setStatus('Офлайн режим: используем localStorage.');
+    loadBtn && loadBtn.addEventListener('click',()=>{
+      try{
+        const cfgRaw=localStorage.getItem(CONFIG_STORAGE_KEY);
+        if(cfgRaw && window.applyConfig){
+          window.applyConfig(JSON.parse(cfgRaw));
+        }
+        const menuRaw=localStorage.getItem(MENU_STORAGE_KEY);
+        if(menuRaw && window.setMenuItems){
+          const items=JSON.parse(menuRaw);
+          if(Array.isArray(items)) window.setMenuItems(items);
+        }
+        setStatus('Загружено из localStorage.', 'success');
+      }catch(err){
+        console.error(err);
+        setStatus('Ошибка загрузки: '+(err?.message||err), 'error');
+      }
+    });
+    saveBtn && saveBtn.addEventListener('click',()=>{
+      try{
+        const cfgData=configForSave();
+        const overrides=Object.keys(cfgData.overrides||{}).length?cfgData.overrides:cfgData.current;
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(overrides||{}));
+        const menuData=menuForSave();
+        if(menuData.length) localStorage.setItem(MENU_STORAGE_KEY, JSON.stringify(menuData));
+        else localStorage.removeItem(MENU_STORAGE_KEY);
+        setStatus('Сохранено в localStorage.', 'success');
+      }catch(err){
+        console.error(err);
+        setStatus('Ошибка сохранения: '+(err?.message||err), 'error');
+      }
+    });
+    return;
+  }
+
+  adminWrap.dataset.mode='prod';
+  modeLabel && (modeLabel.textContent='Режим: PROD (Firebase)');
+  toggleButtons(false);
+  setStatus('Выполните вход для синхронизации.');
+
+  if(typeof firebase==='undefined'){
+    setStatus('Firebase SDK недоступен.', 'error');
+    return;
+  }
+
+  let app=null;
+  try{
+    app=(firebase.apps && firebase.apps.length)?firebase.app():firebase.initializeApp(firebaseConfig);
+  }catch(err){
+    console.error(err);
+    setStatus('Не удалось инициализировать Firebase: '+(err?.message||err), 'error');
+    return;
+  }
+
+  const auth=firebase.auth();
+  const db=firebase.firestore();
+  const FieldValue=firebase.firestore.FieldValue;
+  async function ensurePersistence(){
+    if(!auth || !auth.setPersistence || ensurePersistence._done) return;
+    const modes=[firebase.auth.Auth.Persistence.LOCAL,firebase.auth.Auth.Persistence.SESSION,firebase.auth.Auth.Persistence.NONE];
+    for(const mode of modes){
+      try{
+        await auth.setPersistence(mode);
+        ensurePersistence._done=true;
+        return;
+      }catch(err){
+        console.warn('Auth persistence fallback failed for', mode, err);
+      }
+    }
+    ensurePersistence._done=true;
+  }
+
+  loginForm && loginForm.classList.remove('hidden');
+
+  loginForm && loginForm.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!auth) return;
+    toggleButtons(false);
+    setStatus('Авторизация…');
+    try{
+      await ensurePersistence();
+      await auth.signInWithEmailAndPassword((emailInput?.value||'').trim(), passwordInput?.value||'');
+      if(passwordInput) passwordInput.value='';
+      setStatus('Вход выполнен.', 'success');
+    }catch(err){
+      console.error(err);
+      setStatus(mapAuthError(err), 'error');
+    }finally{
+      toggleButtons(!!(auth && auth.currentUser));
+    }
+  });
+
+  logoutBtn && logoutBtn.addEventListener('click',async ()=>{
+    if(!auth) return;
+    try{
+      await auth.signOut();
+      setStatus('Вы вышли из аккаунта.');
+    }catch(err){
+      console.error(err);
+      setStatus('Ошибка выхода: '+(err?.message||err), 'error');
+    }
+  });
+
+  saveBtn && saveBtn.addEventListener('click',async ()=>{
+    if(!auth?.currentUser){
+      setStatus('Авторизуйтесь, чтобы сохранить.', 'error');
+      return;
+    }
+    toggleButtons(false);
+    setStatus('Сохраняю в Firebase…');
+    try{
+      const cfgData=configForSave();
+      const menuData=menuForSave();
+      await db.collection('admin').doc('calculations').set({
+        appConfig: cfgData,
+        updatedAt: FieldValue?.serverTimestamp?.(),
+        updatedBy: auth.currentUser.email || null
+      }, {merge:true});
+      await db.collection('admin').doc('menu').set({
+        items: menuData,
+        updatedAt: FieldValue?.serverTimestamp?.(),
+        updatedBy: auth.currentUser.email || null
+      }, {merge:true});
+      setStatus('Данные сохранены.', 'success');
+    }catch(err){
+      console.error(err);
+      setStatus('Ошибка сохранения: '+(err?.message||err), 'error');
+    }finally{
+      toggleButtons(true);
+    }
+  });
+
+  loadBtn && loadBtn.addEventListener('click',async ()=>{
+    if(!auth?.currentUser){
+      setStatus('Авторизуйтесь, чтобы загрузить.', 'error');
+      return;
+    }
+    toggleButtons(false);
+    setStatus('Загружаю из Firebase…');
+    try{
+      const calcSnap=await db.collection('admin').doc('calculations').get();
+      if(calcSnap.exists){
+        const data=calcSnap.data()||{};
+        applyRemoteConfig(data.appConfig || data.value || data);
+      }
+      const menuSnap=await db.collection('admin').doc('menu').get();
+      if(menuSnap.exists){
+        const menuData=menuSnap.data()||{};
+        applyRemoteMenu(menuData.items || menuData.value || menuData);
+      }
+      setStatus('Данные загружены.', 'success');
+    }catch(err){
+      console.error(err);
+      setStatus('Ошибка загрузки: '+(err?.message||err), 'error');
+    }finally{
+      toggleButtons(true);
+    }
+  });
+
+  auth && auth.onAuthStateChanged(user=>{
+    if(user){
+      loginForm && loginForm.classList.add('hidden');
+      logoutBtn && logoutBtn.classList.remove('hidden');
+      toggleButtons(true);
+      setStatus(`Выполнен вход как ${user.email || 'администратор'}.`, 'success');
+    } else {
+      loginForm && loginForm.classList.remove('hidden');
+      logoutBtn && logoutBtn.classList.add('hidden');
+      toggleButtons(false);
+      setStatus('Выполните вход для синхронизации.');
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
