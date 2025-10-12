@@ -129,6 +129,10 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
 .menu-editor-status.error{color:#fbd5c5;}
 .menu-editor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
 .menu-editor-add{margin-top:4px;}
+.config-publish{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.config-publish-status{font-size:13px;color:var(--muted);}
+.config-publish-status.success{color:var(--ok);}
+.config-publish-status.error{color:#fbd5c5;}
 @media(max-width:640px){
   .menu-editor-item{flex-direction:column;align-items:stretch;}
   .menu-editor-visible{justify-content:flex-start;}
@@ -637,6 +641,10 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
     <div class="actions">
       <button id="calcConfigApply" class="btn" type="button">Применить</button>
       <button id="calcConfigCancel" class="btn ghost" type="button">Отмена</button>
+      <div id="calcConfigPublishWrap" class="config-publish">
+        <button id="calcConfigPublish" class="btn secondary" type="button">Опубликовать</button>
+        <span id="calcConfigPublishStatus" class="config-publish-status small hidden" role="status" aria-live="polite"></span>
+      </div>
     </div>
   </div>
 </div>
@@ -678,6 +686,7 @@ function enableDismiss(backdrop, closeSelectors){
 
 /* ==================== КАЛЬКУЛЯТОР ==================== */
 (function(){
+  window.cfg = window.cfg || {};
   const DEFAULT_APP_CONFIG={
     pricing:{margin:0.30},
     contact:{telegram_username:'Naunemo', whatsapp_phone:'79930221111'},
@@ -1611,6 +1620,240 @@ document.getElementById('openWA').onclick = () =>
     const boxBodies={};
     BOX_FORMS.forEach(b=>{const tbl=$(`boxTable-${b.id}`); if(tbl) boxBodies[b.id]=tbl.querySelector('tbody');});
 
+    const publishBtn=$('calcConfigPublish');
+    const publishStatus=$('calcConfigPublishStatus');
+    const PUBLISH_MOCK_KEY='calc_config_publish_ts';
+    let publishCachedDate=null;
+    let publishIsLoading=false;
+    let publishIsSaving=false;
+    let publishLoadPromise=null;
+    let firebaseAppInstance=null;
+    let firestoreInstance=null;
+
+    function setPublishStatus(text,tone){
+      if(!publishStatus) return;
+      publishStatus.textContent=text||'';
+      publishStatus.classList.remove('success','error');
+      if(tone==='success') publishStatus.classList.add('success');
+      else if(tone==='error') publishStatus.classList.add('error');
+      if(text){ publishStatus.classList.remove('hidden'); }
+      else { publishStatus.classList.add('hidden'); }
+    }
+
+    function formatPublishDate(date){
+      if(!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+      const datePart=date.toLocaleDateString('ru-RU');
+      const timePart=date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+      return `${datePart} ${timePart}`;
+    }
+
+    function normalizeTimestamp(value){
+      if(!value) return null;
+      if(value instanceof Date){ return Number.isNaN(value.getTime())?null:value; }
+      if(typeof value.toDate==='function'){
+        try{
+          const d=value.toDate();
+          return Number.isNaN(d.getTime())?null:d;
+        }catch(e){ return null; }
+      }
+      if(typeof value==='number' && Number.isFinite(value)){
+        const d=new Date(value);
+        return Number.isNaN(d.getTime())?null:d;
+      }
+      if(typeof value==='object' && typeof value.seconds==='number'){
+        const millis=value.seconds*1000 + Math.round((value.nanoseconds||0)/1e6);
+        const d=new Date(millis);
+        return Number.isNaN(d.getTime())?null:d;
+      }
+      return null;
+    }
+
+    function updatePublishDisplay(date){
+      publishCachedDate=(date instanceof Date && !Number.isNaN(date.getTime()))?date:null;
+      if(publishCachedDate){
+        setPublishStatus(`Опубликовано ${formatPublishDate(publishCachedDate)}`,'success');
+      } else {
+        setPublishStatus('Ещё не опубликовано');
+      }
+    }
+
+    function ensureFirebaseApp(){
+      if(firebaseAppInstance) return firebaseAppInstance;
+      const fb=window.firebase;
+      if(!fb) return null;
+      try{
+        if(typeof fb.getApps==='function'){
+          const apps=fb.getApps();
+          if(apps?.length){ firebaseAppInstance=apps[0]; return firebaseAppInstance; }
+        }
+      }catch(e){ console.warn('firebase.getApps failed',e); }
+      try{
+        if(fb.apps?.length){ firebaseAppInstance=fb.apps[0]; return firebaseAppInstance; }
+      }catch(e){ console.warn('firebase.apps access failed',e); }
+      const cfg=window.cfg?.firebase;
+      if(!cfg) return null;
+      try{
+        if(typeof fb.initializeApp==='function') firebaseAppInstance=fb.initializeApp(cfg);
+      }catch(e){
+        console.warn('firebase.initializeApp failed',e);
+        try{ if(typeof fb.app==='function') firebaseAppInstance=fb.app(); }
+        catch(inner){ firebaseAppInstance=null; }
+      }
+      return firebaseAppInstance||null;
+    }
+
+    function ensureFirestore(){
+      if(firestoreInstance) return firestoreInstance;
+      if(window.firestore && typeof window.firestore.collection==='function'){
+        firestoreInstance=window.firestore;
+        return firestoreInstance;
+      }
+      const fb=window.firebase;
+      if(!fb || typeof fb.firestore!=='function') return null;
+      try{
+        const app=ensureFirebaseApp();
+        firestoreInstance=app?fb.firestore(app):fb.firestore();
+      }catch(e){
+        console.warn('firebase.firestore init failed',e);
+        firestoreInstance=null;
+      }
+      return firestoreInstance||null;
+    }
+
+    function readMockTimestamp(){
+      if(typeof localStorage==='undefined') return null;
+      try{
+        const raw=localStorage.getItem(PUBLISH_MOCK_KEY);
+        if(!raw) return null;
+        const ms=parseInt(raw,10);
+        if(Number.isFinite(ms)){
+          const d=new Date(ms);
+          return Number.isNaN(d.getTime())?null:d;
+        }
+      }catch(e){ console.warn('Mock publish timestamp read failed',e); }
+      return null;
+    }
+
+    function saveMockTimestamp(date){
+      if(!(date instanceof Date) || Number.isNaN(date.getTime())) return;
+      if(typeof localStorage==='undefined') return;
+      try{ localStorage.setItem(PUBLISH_MOCK_KEY,String(date.getTime())); }
+      catch(e){ console.warn('Mock publish timestamp write failed',e); }
+    }
+
+    async function readPublishTimestamp(){
+      const db=ensureFirestore();
+      if(db && typeof db.collection==='function'){
+        try{
+          const snap=await db.collection('settings').doc('refresh').get();
+          if(snap?.exists){
+            let data={};
+            if(typeof snap.data==='function'){
+              try{ data=snap.data()||{}; }
+              catch(e){ console.warn('Не удалось прочитать данные settings/refresh',e); data={}; }
+            } else if(snap.data && typeof snap.data==='object'){
+              data=snap.data;
+            }
+            const stamp=data?.updatedAt;
+            const dt=normalizeTimestamp(stamp);
+            if(dt){
+              saveMockTimestamp(dt);
+              return {date:dt,source:'firestore'};
+            }
+          }
+          return {date:null,source:'firestore'};
+        }catch(error){
+          return {date:readMockTimestamp(),source:'mock',error};
+        }
+      }
+      return {date:readMockTimestamp(),source:'mock'};
+    }
+
+    async function writePublishTimestamp(){
+      const db=ensureFirestore();
+      if(db && typeof db.collection==='function'){
+        const docRef=db.collection('settings').doc('refresh');
+        const payload={};
+        const FieldValue=window.firebase?.firestore?.FieldValue;
+        if(FieldValue?.serverTimestamp){
+          payload.updatedAt=FieldValue.serverTimestamp();
+        } else if(window.firebase?.firestore?.Timestamp?.now){
+          payload.updatedAt=window.firebase.firestore.Timestamp.now();
+        } else {
+          payload.updatedAt=new Date();
+        }
+        await docRef.set(payload,{merge:true});
+        try{
+          const snap=await docRef.get();
+          let data={};
+          if(typeof snap?.data==='function'){
+            try{ data=snap.data()||{}; }
+            catch(e){ console.warn('Не удалось разобрать settings/refresh после записи',e); data={}; }
+          } else if(snap && typeof snap.data==='object'){
+            data=snap.data;
+          }
+          const dt=normalizeTimestamp(data?.updatedAt);
+          if(dt){
+            saveMockTimestamp(dt);
+            return {date:dt,source:'firestore'};
+          }
+        }catch(e){
+          console.warn('Не удалось перечитать settings/refresh',e);
+        }
+        const fallback=new Date();
+        saveMockTimestamp(fallback);
+        return {date:fallback,source:'firestore'};
+      }
+      const now=new Date();
+      saveMockTimestamp(now);
+      return {date:now,source:'mock'};
+    }
+
+    async function loadPublishState(){
+      if(!publishStatus || publishIsSaving) return publishLoadPromise;
+      if(publishIsLoading) return publishLoadPromise;
+      publishIsLoading=true;
+      if(!publishCachedDate) setPublishStatus('Загрузка…');
+      publishLoadPromise=(async()=>{
+        try{
+          const info=await readPublishTimestamp();
+          if(info?.date){
+            updatePublishDisplay(info.date);
+          } else if(info?.error){
+            console.warn('Publish timestamp fallback error',info.error);
+            setPublishStatus('Не удалось загрузить время','error');
+          } else {
+            updatePublishDisplay(null);
+          }
+        }catch(err){
+          console.warn('Publish timestamp load error',err);
+          setPublishStatus('Не удалось загрузить время','error');
+        }finally{
+          publishIsLoading=false;
+          publishLoadPromise=null;
+        }
+      })();
+      return publishLoadPromise;
+    }
+
+    async function handlePublish(){
+      if(!publishBtn || publishIsSaving) return;
+      publishIsSaving=true;
+      publishBtn.disabled=true;
+      setPublishStatus('Публикуем…');
+      try{
+        const result=await writePublishTimestamp();
+        if(result?.date){ updatePublishDisplay(result.date); }
+        else { updatePublishDisplay(new Date()); }
+      }catch(err){
+        console.error('Не удалось обновить settings/refresh',err);
+        setPublishStatus('Не удалось опубликовать','error');
+      }finally{
+        publishIsSaving=false;
+        publishBtn.disabled=false;
+      }
+    }
+
     function createInput(type,{step,min,max,placeholder}={}){
       const input=document.createElement('input');
       input.type=type;
@@ -2019,6 +2262,7 @@ document.getElementById('openWA').onclick = () =>
       renderBoxes(cfg);
       renderYellow(cfg);
       renderLogistics(cfg);
+      loadPublishState();
       showModal(configModal);
     }
 
@@ -2055,7 +2299,9 @@ document.getElementById('openWA').onclick = () =>
     document.querySelectorAll('[data-box-add]').forEach(btn=>btn.addEventListener('click',()=>addBoxRow(btn.dataset.boxAdd,{})));
     $('calcConfigApply')?.addEventListener('click',applyConfigModal);
     $('calcConfigCancel')?.addEventListener('click',()=>hideModal(configModal));
+    publishBtn?.addEventListener('click',handlePublish);
     enableDismiss(configModal, ['#calcConfigClose','#calcConfigCancel']);
+    loadPublishState();
   }
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
