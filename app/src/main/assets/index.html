@@ -407,80 +407,101 @@ function enableDismiss(backdrop, closeSelectors){
 
 /* ==================== КАЛЬКУЛЯТОР ==================== */
 (function(){
-  const MARGIN=0.30, TELEGRAM_USERNAME='Naunemo', WHATSAPP_PHONE='79930221111';
+  const DEFAULT_APP_CONFIG={
+    pricing:{margin:0.30},
+    contact:{telegram_username:'Naunemo', whatsapp_phone:'79930221111'},
+    decks:{
+      base_usd:{tarot:2.97,poker:1.60,bridge:1.50,mak:1.80,mini:1.80},
+      run_discount:{
+        default:-40,
+        lid_300_350:-39.6,
+        standard_300_350:-42.7,
+        magnet_300_350:-31.6,
+        lid_350_400:-30.8,
+        vs_5000:-10,
+        vs_10000:-20,
+        vs_15000:-25
+      },
+      prefer_catalog:true,
+      sizes_mm:{poker:[63,88], bridge:[57,89], tarot:[70,120], mak:[90,90], mini:[42,63]},
+      catalog:[
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'matte', box:'lidbase', edge:'none', instruction:'leaflet', printing:'cmyk4', yellow:false, tier:500,  price_usd:3.10},
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:500,  price_usd:4.56},
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1000, price_usd:3.47},
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1500, price_usd:3.10},
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'gold', instruction:'book200', printing:'cmyk4', yellow:true,  tier:500,  price_usd:4.85},
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'gold', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1000, price_usd:3.70},
+        {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'gold', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1500, price_usd:3.28},
+        {format:'poker', size:'63x88', cards:54, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:500, price_usd:1.32},
+        {format:'poker', size:'63x88', cards:54, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:1000, price_usd:0.85},
+        {format:'poker', size:'63x88', cards:62, material:'plastic', coating:'varnish', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:500, price_usd:2.95},
+        {format:'poker', size:'63x88', cards:62, material:'plastic', coating:'varnish', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:1000, price_usd:1.72},
+        {format:'poker', size:'63x88', cards:62, material:'plastic', coating:'varnish', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:2000, price_usd:1.20},
+        {format:'mini', size:'42x63', cards:50, material:'paper', density:'300-350', coating:'matte', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:500, price_usd:5.30},
+        {format:'mini', size:'42x63', cards:50, material:'paper', density:'300-350', coating:'matte', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:1000, price_usd:3.24}
+      ]
+    },
+    materials:{
+      paper:{
+        density_presets:{'250-300':280,'300-350':330,'350-400':380},
+        thickness_mm:{'250-300':0.30,'300-350':0.33,'350-400':0.36},
+        pct_adjustments:{'250-300':-3,'350-400':4}
+      },
+      plastic:{
+        density:{pvc:1.35,petg:1.27},
+        default_thickness_mm:0.31,
+        base_multiplier:1.40,
+        thickness_multipliers:{'0.28':1,'0.30':1.03,'0.32':1.06}
+      },
+      coatings:{gloss_pct:2, linen_pct:-2},
+      edges:{
+        price_pct:{gold:14,black:8,silver:10,metallic:14,iris:18},
+        weight_multiplier:0.06
+      }
+    },
+    boxes:{
+      price_pct:{nobox:-30,standard:-25,magnet:4,sliding:15},
+      fees:{mold:250,box_emboss:428,box_foil:428,box_combo:675,cards_emboss_perdeck:0.92},
+      types:{
+        tuck:{
+          add_weight_g:{poker:18, bridge:18, tarot:30, mak:22, mini:15},
+          outer_mm:{poker:[65,90,20], bridge:[59,91,20], tarot:[74,122,32], mak:[93,93,25], mini:[48,68,18]}
+        },
+        lidbase:{
+          add_weight_g:{poker:40, bridge:40, tarot:55, mak:48, mini:32},
+          outer_mm:{poker:[70,95,28], bridge:[65,96,28], tarot:[80,130,40], mak:[100,100,35], mini:[55,73,24]}
+        },
+        magnetic:{
+          add_weight_g:{poker:85, bridge:85, tarot:120, mak:100, mini:70},
+          outer_mm:{poker:[85,125,28], bridge:[80,120,28], tarot:[95,150,45], mak:[115,115,38], mini:[70,100,24]}
+        },
+        drawer:{
+          add_weight_g:{poker:75, bridge:75, tarot:100, mak:90, mini:60},
+          outer_mm:{poker:[80,120,26], bridge:[75,115,26], tarot:[90,145,42], mak:[110,110,36], mini:[65,95,22]}
+        }
+      },
+      yellow:{pct:15, add_weight_g:25, add_outer_mm:[7,7,5]},
+      map:{standard:'tuck', lidbase:'lidbase', magnet:'magnetic', sliding:'drawer', nobox:'tuck'}
+    },
+    instructions:{
+      pct:{leaflet:5, book96:15, book200:25},
+      pages:{leaflet:4, book96:96, book200:200},
+      weight_g_per_page:0.45
+    },
+    printing:{cmyk6_pct:10},
+    logistics:{
+      packaging_buffer:0.03,
+      volumetric_factor_kg_per_m3:167,
+      mode:'by_dim_factor',
+      rates:{rub_per_kg:107, rub_per_m3:null}
+    }
+  };
   const $=id=>document.getElementById(id), qsa=(s,r=document)=>Array.from(r.querySelectorAll(s));
   const fmtRUB=x=>`${Math.round(x).toLocaleString('ru-RU')} ₽`;
   const isMobile=()=>/Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent);
   function parseFx(){const raw=($('fx').value||'').replace(/\s+/g,'').replace(',', '.'); let fx=parseFloat(raw); if(!Number.isFinite(fx)||fx<=0) fx=81.55; return fx;}
 
-  const CATALOG=[
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'matte', box:'lidbase', edge:'none', instruction:'leaflet', printing:'cmyk4', yellow:false, tier:500,  price_usd:3.10},
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:500,  price_usd:4.56},
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1000, price_usd:3.47},
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1500, price_usd:3.10},
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'gold', instruction:'book200', printing:'cmyk4', yellow:true,  tier:500,  price_usd:4.85},
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'gold', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1000, price_usd:3.70},
-    {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'gold', instruction:'book200', printing:'cmyk4', yellow:true,  tier:1500, price_usd:3.28},
-    {format:'poker', size:'63x88', cards:54, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:500, price_usd:1.32},
-    {format:'poker', size:'63x88', cards:54, material:'paper', density:'300-350', coating:'gloss', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:1000, price_usd:0.85},
-    {format:'poker', size:'63x88', cards:62, material:'plastic', coating:'varnish', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:500, price_usd:2.95},
-    {format:'poker', size:'63x88', cards:62, material:'plastic', coating:'varnish', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:1000, price_usd:1.72},
-    {format:'poker', size:'63x88', cards:62, material:'plastic', coating:'varnish', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:2000, price_usd:1.20},
-    {format:'mini', size:'42x63', cards:50, material:'paper', density:'300-350', coating:'matte', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:500, price_usd:5.30},
-    {format:'mini', size:'42x63', cards:50, material:'paper', density:'300-350', coating:'matte', box:'standard', edge:'none', instruction:'none', printing:'cmyk4', yellow:false, tier:1000, price_usd:3.24}
-  ];
-
-  const CFG_DEFAULT={
-    base_tarot:2.97, base_poker:1.60, base_bridge:1.50, base_mak:1.80,
-    pct_box_nobox:-30, pct_box_standard:-25, pct_box_magnet:4, pct_box_sliding:15,
-    pct_paper_350_400:4, pct_paper_250_300:-3,
-    pct_gloss:2, pct_linen:-2,
-    pct_edge_gold:14, pct_edge_black:8, pct_edge_silver:10, pct_edge_metallic:14, pct_edge_iris:18,
-    pct_yellow:15, pct_cmyk6:10,
-    pct_instr_leaf:5, pct_instr_96:15, pct_instr_200:25,
-    run_lid_300_350:-39.6, run_standard_300_350:-42.7, run_magnet_300_350:-31.6, run_lid_350_400:-30.8, run_default:-40,
-    run_5000_vs_4000:-10, run_10000_vs_4000:-20, run_15000_vs_4000:-25,
-    fee_mold:250, fee_box_emboss:428, fee_box_foil:428, fee_box_combo:675, fee_cards_emboss_perdeck:0.92,
-    preferCatalog:true,
-    sizes_mm:{poker:[63,88], bridge:[57,89], tarot:[70,120], mak:[90,90], mini:[42,63]},
-    paper_gsm_presets:{"250-300":280, "300-350":330, "350-400":380},
-    material_density:{pvc:1.35, petg:1.27},
-    card_thickness_mm:{"250-300":0.30, "300-350":0.33, "350-400":0.36},
-    box_types:{
-      tuck:{
-        add_weight_g:{poker:18, bridge:18, tarot:30, mak:22, mini:15},
-        outer_mm:{poker:[65,90,20], bridge:[59,91,20], tarot:[74,122,32], mak:[93,93,25], mini:[48,68,18]}
-      },
-      lidbase:{
-        add_weight_g:{poker:40, bridge:40, tarot:55, mak:48, mini:32},
-        outer_mm:{poker:[70,95,28], bridge:[65,96,28], tarot:[80,130,40], mak:[100,100,35], mini:[55,73,24]}
-      },
-      magnetic:{
-        add_weight_g:{poker:85, bridge:85, tarot:120, mak:100, mini:70},
-        outer_mm:{poker:[85,125,28], bridge:[80,120,28], tarot:[95,150,45], mak:[115,115,38], mini:[70,100,24]}
-      },
-      drawer:{
-        add_weight_g:{poker:75, bridge:75, tarot:100, mak:90, mini:60},
-        outer_mm:{poker:[80,120,26], bridge:[75,115,26], tarot:[90,145,42], mak:[110,110,36], mini:[65,95,22]}
-      }
-    },
-    weight_addons:{
-      yellow_box:{add_weight_g:25, add_outer_mm:[7,7,5]},
-      instruction_g_per_page:0.45,
-      gilded_edges_multiplier:0.06
-    },
-    logistics:{
-      packaging_buffer:0.03,
-      volumetric_factor_kg_per_m3:167,
-      mode:'by_dim_factor'
-    },
-    fx:{
-      logistics_rate_rub_per_kg:107,
-      logistics_rate_rub_per_m3:null
-    },
-    instruction_pages:{leaflet:4, book96:96, book200:200},
-    box_type_map:{standard:'tuck', lidbase:'lidbase', magnet:'magnetic', sliding:'drawer', nobox:'tuck'}
-  };
+  const cloneDeep=obj=>JSON.parse(JSON.stringify(obj));
   const deepMerge=(target,source)=>{
     if(!source||typeof source!=='object') return target;
     Object.keys(source).forEach(key=>{
@@ -496,13 +517,40 @@ function enableDismiss(backdrop, closeSelectors){
     });
     return target;
   };
-  const getCfg=()=>{
-    let stored={};
-    try{stored=JSON.parse(localStorage.getItem('cfg_calc_master')||'{}');}catch(e){stored={};}
-    const base=JSON.parse(JSON.stringify(CFG_DEFAULT));
-    return deepMerge(base,stored);
+  const ensureAppConfig=()=>{
+    const root=window.APP_CONFIG=window.APP_CONFIG||{};
+    if(!root.defaults) root.defaults={};
+    const defaultsFromWindow=(root.defaults.calculator&&typeof root.defaults.calculator==='object')
+      ? deepMerge(cloneDeep(DEFAULT_APP_CONFIG), root.defaults.calculator)
+      : cloneDeep(DEFAULT_APP_CONFIG);
+    root.defaults.calculator=defaultsFromWindow;
+    if(!root.overrides){
+      try{const stored=JSON.parse(localStorage.getItem('cfg_calc_master')||'{}'); root.overrides=(stored&&typeof stored==='object')?stored:{};}catch(e){root.overrides={};}
+    } else if(typeof root.overrides!=='object'){ root.overrides={}; }
+    root.current=deepMerge(cloneDeep(root.defaults.calculator), root.overrides||{});
+    return root;
   };
-  const setCfg=cfg=>localStorage.setItem('cfg_calc_master', JSON.stringify(cfg));
+  const APP_CONFIG_ROOT=ensureAppConfig();
+  const refreshCurrentConfig=()=>{
+    APP_CONFIG_ROOT.current=deepMerge(cloneDeep(APP_CONFIG_ROOT.defaults.calculator), APP_CONFIG_ROOT.overrides||{});
+    return APP_CONFIG_ROOT.current;
+  };
+  const getCfg=()=>cloneDeep(APP_CONFIG_ROOT.current||refreshCurrentConfig());
+  window.applyConfig=newCfg=>{
+    if(newCfg===null){
+      APP_CONFIG_ROOT.overrides={};
+      try{localStorage.removeItem('cfg_calc_master');}catch(e){}
+    } else if(!newCfg || typeof newCfg!=='object' || Array.isArray(newCfg)){
+      console.error('applyConfig: expected object or null');
+      return false;
+    } else {
+      APP_CONFIG_ROOT.overrides=deepMerge({}, newCfg);
+      try{localStorage.setItem('cfg_calc_master', JSON.stringify(APP_CONFIG_ROOT.overrides));}catch(e){}
+    }
+    refreshCurrentConfig();
+    calc();
+    return true;
+  };
 
   function stepTo(n){ document.querySelectorAll('[data-page]').forEach(s=>s.classList.toggle('hidden', +s.dataset.page!==n)); document.querySelectorAll('.step').forEach((st,i)=>st.classList.toggle('active',i<n)); }
   window.stepTo = stepTo;
@@ -561,8 +609,9 @@ function enableDismiss(backdrop, closeSelectors){
   document.getElementById('fxRefresh').onclick=async function refreshFx(){ document.getElementById('fxStatus').textContent='Обновляю…'; document.getElementById('fxRefresh').disabled=true; let rate=null,src=''; try{const r=await fetch('https://www.cbr-xml-daily.ru/daily_json.js',{cache:'no-store'}); if(r.ok){const j=await r.json(); if(j?.Valute?.USD?.Value){rate=+j.Valute.USD.Value; src='ЦБ РФ';}}}catch(e){} if(!rate){try{const r=await fetch('https://api.exchangerate.host/latest?base=USD&symbols=RUB',{cache:'no-store'}); if(r.ok){const j=await r.json(); if(j?.rates?.RUB){rate=+j.rates.RUB; src='exchangerate.host';}}}catch(e){}} if(!rate){try{const r=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'}); if(r.ok){const j=await r.json(); if(j?.rates?.RUB){rate=+j.rates.RUB; src='open.er-api';}}}catch(e){}} if(rate&&rate>0){document.getElementById('fx').value=(Math.round(rate*100)/100).toString().replace('.',','); document.getElementById('fxStatus').textContent=`Курс обновлён (${src})`; state.fx=document.getElementById('fx').value; save(); calc();} else {document.getElementById('fxStatus').textContent='Не удалось обновить курс — введите вручную';} document.getElementById('fxRefresh').disabled=false; };
 
   function nearTierPick(records,qty){const ge=records.filter(r=>r.tier>=qty).sort((a,b)=>a.tier-b.tier); return ge.length?ge[0]:records.sort((a,b)=>b.tier-a.tier)[0];}
-  function catalogMatch(p){
-    let cand=CATALOG.filter(r=>r.format===p.format); if(!cand.length) return null;
+  function catalogMatch(p,cfg){
+    const catalog=cfg.decks?.catalog||[];
+    let cand=catalog.filter(r=>r.format===p.format); if(!cand.length) return null;
     if(p.cards) cand=cand.filter(r=>!r.cards||r.cards===p.cards);
     if(p.material) cand=cand.filter(r=>!r.material||r.material===p.material);
     if(p.material==='paper'&&p.density) cand=cand.filter(r=>!r.density||r.density===p.density);
@@ -575,24 +624,61 @@ function enableDismiss(backdrop, closeSelectors){
     if(typeof p.yellow==='boolean'){cand=cand.filter(r=>typeof r.yellow!=='boolean'||r.yellow===p.yellow);}
     if(!cand.length) return null; return nearTierPick(cand,p.qty);
   }
-  function baseUSD(format,cfg){if(format==='tarot')return+cfg.base_tarot; if(format==='poker')return+cfg.base_poker; if(format==='bridge')return+cfg.base_bridge; if(format==='mini'||format==='mak')return+cfg.base_mak; return 0;}
-  function runDiscount(box,density,qty,cfg){ if(qty<=500) return 0; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)); const t=clamp((qty-500)/(4000-500),0,1); let p4000=+cfg.run_default; if(box==='lidbase'&&density==='300-350')p4000=+cfg.run_lid_300_350; if(box==='standard'&&density==='300-350')p4000=+cfg.run_standard_300_350; if(box==='magnet'&&density==='300-350')p4000=+cfg.run_magnet_300_350; if(box==='lidbase'&&density==='350-400')p4000=+cfg.run_lid_350_400; let p=t*p4000; if(qty>4000){ if(qty<=5000) p+= +cfg.run_5000_vs_4000*((qty-4000)/1000); else if(qty<=10000){ p+= +cfg.run_5000_vs_4000; p+= +cfg.run_10000_vs_4000*((qty-5000)/5000);} else { p+= +cfg.run_5000_vs_4000 + +cfg.run_10000_vs_4000; p+= +cfg.run_15000_vs_4000*((Math.min(qty,15000)-10000)/5000);} } return p; }
+  function baseUSD(format,cfg){const base=cfg.decks?.base_usd||{}; return +(base[format] ?? 0);}
+  function runDiscount(box,density,qty,cfg){ if(qty<=500) return 0; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)); const t=clamp((qty-500)/(4000-500),0,1);
+    const run=cfg.decks?.run_discount||{};
+    let p4000=+run.default||0;
+    if(box==='lidbase'&&density==='300-350')p4000=+run.lid_300_350||p4000;
+    if(box==='standard'&&density==='300-350')p4000=+run.standard_300_350||p4000;
+    if(box==='magnet'&&density==='300-350')p4000=+run.magnet_300_350||p4000;
+    if(box==='lidbase'&&density==='350-400')p4000=+run.lid_350_400||p4000;
+    let p=t*p4000;
+    if(qty>4000){
+      const add5000=(+run.vs_5000||0);
+      const add10000=(+run.vs_10000||0);
+      const add15000=(+run.vs_15000||0);
+      if(qty<=5000) p+= add5000*((qty-4000)/1000);
+      else if(qty<=10000){
+        p+= add5000;
+        p+= add10000*((qty-5000)/5000);
+      } else {
+        p+= add5000 + add10000;
+        p+= add15000*((Math.min(qty,15000)-10000)/5000);
+      }
+    }
+    return p;
+  }
   function modelUSD(format,qty,o,cfg){
     let usd=baseUSD(format,cfg); if(!(usd>0)) return null;
-    if(o.box==='nobox') usd*= (1+ +cfg.pct_box_nobox/100);
-    if(o.box==='standard') usd*= (1+ +cfg.pct_box_standard/100);
-    if(o.box==='magnet') usd*= (1+ +cfg.pct_box_magnet/100);
-    if(o.box==='sliding') usd*= (1+ +cfg.pct_box_sliding/100);
-    if(o.material==='paper'){ if(o.density==='350-400') usd*=(1+ +cfg.pct_paper_350_400/100); if(o.density==='250-300') usd*=(1+ +cfg.pct_paper_250_300/100); }
-    else if(o.material==='plastic'){ usd*=1.40; if(o.plasticThick==='0.30') usd*=1.03; if(o.plasticThick==='0.32') usd*=1.06; }
-    if(o.coating==='gloss') usd*=(1+ +cfg.pct_gloss/100);
-    if(o.coating==='linen') usd*=(1+ +cfg.pct_linen/100);
-    const edgeMap={gold:+cfg.pct_edge_gold,black:+cfg.pct_edge_black,silver:+cfg.pct_edge_silver,metallic:+cfg.pct_edge_metallic,iris:+cfg.pct_edge_iris}; if(edgeMap[o.edge]) usd*=(1+ edgeMap[o.edge]/100);
-    if(o.yellow) usd*=(1+ +cfg.pct_yellow/100);
-    if(o.printing==='cmyk6') usd*=(1+ +cfg.pct_cmyk6/100);
-    if(o.instruction==='leaflet') usd*=(1+ +cfg.pct_instr_leaf/100); if(o.instruction==='book96') usd*=(1+ +cfg.pct_instr_96/100); if(o.instruction==='book200') usd*=(1+ +cfg.pct_instr_200/100);
+    const boxPct=cfg.boxes?.price_pct||{};
+    if(o.box==='nobox') usd*= (1+(+boxPct.nobox||0)/100);
+    if(o.box==='standard') usd*= (1+(+boxPct.standard||0)/100);
+    if(o.box==='magnet') usd*= (1+(+boxPct.magnet||0)/100);
+    if(o.box==='sliding') usd*= (1+(+boxPct.sliding||0)/100);
+    if(o.material==='paper'){
+      const paperAdj=cfg.materials?.paper?.pct_adjustments||{};
+      if(o.density==='350-400') usd*=(1+(+paperAdj['350-400']||0)/100);
+      if(o.density==='250-300') usd*=(1+(+paperAdj['250-300']||0)/100);
+    } else if(o.material==='plastic'){
+      const plasticCfg=cfg.materials?.plastic||{};
+      const baseMult=plasticCfg.base_multiplier ?? 1;
+      usd*=baseMult;
+      const thickMult=plasticCfg.thickness_multipliers?.[o.plasticThick];
+      if(thickMult) usd*=thickMult;
+    }
+    const coatings=cfg.materials?.coatings||{};
+    if(o.coating==='gloss') usd*=(1+(+coatings.gloss_pct||0)/100);
+    if(o.coating==='linen') usd*=(1+(+coatings.linen_pct||0)/100);
+    const edgeMap=cfg.materials?.edges?.price_pct||{};
+    if(edgeMap[o.edge]) usd*=(1+(+edgeMap[o.edge]||0)/100);
+    if(o.yellow){ const yellowPct=cfg.boxes?.yellow?.pct||0; usd*=(1+(+yellowPct)/100); }
+    if(o.printing==='cmyk6'){ const pct=cfg.printing?.cmyk6_pct||0; usd*=(1+(+pct)/100); }
+    const instrPct=cfg.instructions?.pct||{};
+    if(o.instruction==='leaflet') usd*=(1+(+instrPct.leaflet||0)/100);
+    if(o.instruction==='book96') usd*=(1+(+instrPct.book96||0)/100);
+    if(o.instruction==='book200') usd*=(1+(+instrPct.book200||0)/100);
     const dens=(o.material==='paper'?(o.density||'300-350'):'300-350'); usd*=(1+ runDiscount(o.box,dens,qty,cfg)/100);
-    if(o.embossCards) usd+= +cfg.fee_cards_emboss_perdeck;
+    if(o.embossCards) usd+= +cfg.boxes?.fees?.cards_emboss_perdeck||0;
     if(qty>0){ usd += (o.designBudgetUSD>0? o.designBudgetUSD/qty:0) + (o.fee_mold>0? o.fee_mold/qty:0) + (o.fee_box>0? o.fee_box/qty:0); }
     return usd;
   }
@@ -601,8 +687,8 @@ function enableDismiss(backdrop, closeSelectors){
     let dims=null;
     if(state.customSize?.enabled){
       dims=[+state.customSize.w_mm||0,+state.customSize.h_mm||0];
-    } else if(cfg.sizes_mm?.[state.format]){
-      dims=cfg.sizes_mm[state.format];
+    } else if(cfg.decks?.sizes_mm?.[state.format]){
+      dims=cfg.decks.sizes_mm[state.format];
     } else if(Array.isArray(state.cardSize_mm)){
       dims=state.cardSize_mm;
     }
@@ -613,14 +699,17 @@ function enableDismiss(backdrop, closeSelectors){
   function getGsmEquivalent(state,cfg){
     if(state.material?.type==='paper'){
       const preset=state.material.paperPreset||'300-350';
-      return cfg.paper_gsm_presets?.[preset] ?? cfg.paper_gsm_presets['300-350'];
+      const paperPresets=cfg.materials?.paper?.density_presets||{};
+      return paperPresets?.[preset] ?? paperPresets['300-350'];
     }
     if(state.material?.type==='plastic'){
-      const rho=(cfg.material_density?.[state.material.kind||'pvc']) ?? cfg.material_density.pvc;
-      const thick=state.material.thickness_mm ?? 0.31;
+      const plasticCfg=cfg.materials?.plastic||{};
+      const rho=(plasticCfg.density?.[state.material.kind||'pvc']) ?? plasticCfg.density?.pvc ?? 0;
+      const thick=state.material.thickness_mm ?? plasticCfg.default_thickness_mm ?? 0.31;
       return thick*1000*rho;
     }
-    return cfg.paper_gsm_presets['300-350'];
+    const paperPresets=cfg.materials?.paper?.density_presets||{};
+    return paperPresets['300-350'];
   }
 
   function getGramsPerCard(area_m2,gsm_equiv){ return area_m2 * gsm_equiv; }
@@ -629,17 +718,19 @@ function enableDismiss(backdrop, closeSelectors){
     const cards=state.cardsPerDeck||0;
     if(state.material?.type==='paper'){
       const preset=state.material.paperPreset||'300-350';
-      const thick=cfg.card_thickness_mm?.[preset] ?? cfg.card_thickness_mm['300-350'];
+      const cardThick=cfg.materials?.paper?.thickness_mm||{};
+      const thick=cardThick?.[preset] ?? cardThick['300-350'];
       return cards * thick;
     }
-    const thick=state.material?.thickness_mm ?? 0.31;
+    const plasticCfg=cfg.materials?.plastic||{};
+    const thick=state.material?.thickness_mm ?? plasticCfg.default_thickness_mm ?? 0.31;
     return cards * thick;
   }
 
   function computeDeckWeightG(state,cfg){
     const area=getCardAreaM2(state,cfg), gsm=getGsmEquivalent(state,cfg), gpc=getGramsPerCard(area,gsm);
     const base_cards_g=gpc * (state.cardsPerDeck||0);
-    const boxData=cfg.box_types?.[state.boxType];
+    const boxData=cfg.boxes?.types?.[state.boxType];
     let box_g=0;
     if(boxData){
       if(boxData.add_weight_g?.hasOwnProperty(state.format)) box_g=boxData.add_weight_g[state.format];
@@ -649,27 +740,27 @@ function enableDismiss(backdrop, closeSelectors){
       }
     }
     const instrPages=state.instruction?.enabled ? (state.instruction.pages||0) : 0;
-    const instrWeight=instrPages * (cfg.weight_addons?.instruction_g_per_page||0);
-    const gildMult=state.gilded_edges ? (1+(cfg.weight_addons?.gilded_edges_multiplier||0)) : 1;
-    const yellowAdd=state.yellow_box ? (cfg.weight_addons?.yellow_box?.add_weight_g||0) : 0;
+    const instrWeight=instrPages * (cfg.instructions?.weight_g_per_page||0);
+    const gildMult=state.gilded_edges ? (1+(cfg.materials?.edges?.weight_multiplier||0)) : 1;
+    const yellowAdd=state.yellow_box ? (cfg.boxes?.yellow?.add_weight_g||0) : 0;
     const cards_g=base_cards_g * gildMult;
     const total_g=Math.round(cards_g + (box_g||0) + instrWeight + yellowAdd);
     return {per_deck_g:Math.round(cards_g), with_pack_g:total_g};
   }
 
   function getPackedOuterMm(state,cfg){
-    const boxData=cfg.box_types?.[state.boxType];
+    const boxData=cfg.boxes?.types?.[state.boxType];
     let base=null;
     if(boxData?.outer_mm?.[state.format]){
       base=boxData.outer_mm[state.format].slice();
     }
     if(!base){
-      const dims=state.customSize?.enabled? [state.customSize.w_mm||63,state.customSize.h_mm||88]: (state.cardSize_mm||cfg.sizes_mm?.[state.format]||[63,88]);
+      const dims=state.customSize?.enabled? [state.customSize.w_mm||63,state.customSize.h_mm||88]: (state.cardSize_mm||cfg.decks?.sizes_mm?.[state.format]||[63,88]);
       const stack=Math.max(Math.ceil(getDeckStackHeightMm(state,cfg))+2,10);
       base=[Math.ceil((dims?.[0]||63)+4), Math.ceil((dims?.[1]||88)+4), stack];
     }
     if(state.yellow_box){
-      const addon=cfg.weight_addons?.yellow_box?.add_outer_mm;
+      const addon=cfg.boxes?.yellow?.add_outer_mm;
       if(Array.isArray(addon)&&addon.length===3){
         base[0]+=addon[0]; base[1]+=addon[1]; base[2]+=addon[2];
       }
@@ -696,16 +787,17 @@ function enableDismiss(backdrop, closeSelectors){
 
   function computeLogisticsCostRub(state,cfg){
     const t=computeShipmentTotals(state,cfg);
-    if(cfg.logistics?.mode==='by_m3_rate' && cfg.fx?.logistics_rate_rub_per_m3){
-      return {logistics_rub:Math.round(t.total_volume_m3*(cfg.fx.logistics_rate_rub_per_m3||0)), method:'m3'};
+    const rates=cfg.logistics?.rates||{};
+    if(cfg.logistics?.mode==='by_m3_rate' && rates.rub_per_m3){
+      return {logistics_rub:Math.round(t.total_volume_m3*(rates.rub_per_m3||0)), method:'m3'};
     }
-    return {logistics_rub:Math.round(t.billable_weight_kg*(cfg.fx?.logistics_rate_rub_per_kg||0)), method:'kg_dim'};
+    return {logistics_rub:Math.round(t.billable_weight_kg*(rates.rub_per_kg||0)), method:'kg_dim'};
   }
 
   function calcQuote(state,cfg){
     let usd=null, source='model';
-    if(cfg.preferCatalog && !state.isCustom && state.catalogPayload){
-      const cat=catalogMatch(state.catalogPayload);
+    if(cfg.decks?.prefer_catalog && !state.isCustom && state.catalogPayload){
+      const cat=catalogMatch(state.catalogPayload,cfg);
       if(cat){ usd=cat.price_usd; source=`catalog @${cat.tier}`; }
     }
     const designBudgetUSD=state.designBudgetUSD||0;
@@ -728,7 +820,7 @@ function enableDismiss(backdrop, closeSelectors){
       source='model';
     } else {
       let extras=0;
-      if(state.embossCards) extras+= +cfg.fee_cards_emboss_perdeck;
+      if(state.embossCards) extras+= +cfg.boxes?.fees?.cards_emboss_perdeck||0;
       if(state.qty>0){
         if(designBudgetUSD>0) extras+=designBudgetUSD/state.qty;
         if(state.fee_mold>0) extras+=state.fee_mold/state.qty;
@@ -738,7 +830,8 @@ function enableDismiss(backdrop, closeSelectors){
     }
     if(!(usd>0)) return null;
 
-    const usdClient=usd*(1+MARGIN);
+    const margin=cfg.pricing?.margin ?? 0;
+    const usdClient=usd*(1+margin);
     const rubPerDeck=usdClient*state.fx;
     const rubTotal=rubPerDeck*state.qty;
 
@@ -834,12 +927,20 @@ function enableDismiss(backdrop, closeSelectors){
     }
 
     const cfg=getCfg();
+    const fees=cfg.boxes?.fees||{};
     const fx=parseFx();
-    let fee_box=0; if(foilBox){ const combo=+cfg.fee_box_combo, emb=+cfg.fee_box_emboss, fol=+cfg.fee_box_foil; fee_box=(totalQty<=1000 && combo>0)?combo:(emb+fol); }
-    const fee_mold=(isCustom? +cfg.fee_mold:0);
+    let fee_box=0; if(foilBox){
+      const combo=+fees.box_combo||0;
+      const emb=+fees.box_emboss||0;
+      const fol=+fees.box_foil||0;
+      fee_box=(totalQty<=1000 && combo>0)?combo:(emb+fol);
+    }
+    const fee_mold=isCustom ? (+fees.mold||0) : 0;
+    state.fee_box=fee_box;
+    state.fee_mold=fee_mold;
     const designBudgetUSD=(state.needDesign==='yes')? (parseFloat(state.designBudget||'0')||0):0;
 
-    const catalogPayload=(!isCustom && cfg.preferCatalog)?{
+    const catalogPayload=(!isCustom && cfg.decks?.prefer_catalog)?{
       format,
       qty:totalQty,
       cards:cardsNum||undefined,
@@ -874,7 +975,7 @@ function enableDismiss(backdrop, closeSelectors){
       cardSize_mm:cardSizeMm,
       cardsPerDeck:cardsNum,
       box,
-      boxType:(cfg.box_type_map?.[box])||box,
+      boxType:(cfg.boxes?.map?.[box])||box,
       material:materialObj,
       materialType:material||'paper',
       materialPaperPreset:(material==='paper')?density:'',
@@ -888,7 +989,7 @@ function enableDismiss(backdrop, closeSelectors){
       instructionType:instruction,
       instruction:{
         enabled:instruction!=='none',
-        pages:instruction==='none'?0:(cfg.instruction_pages?.[instruction]||0)
+        pages:instruction==='none'?0:(cfg.instructions?.pages?.[instruction]||0)
       },
       embossCards,
       fee_box,
@@ -926,11 +1027,13 @@ function enableDismiss(backdrop, closeSelectors){
       Коробка: <b>${state.box||'—'}</b> ${yellow?'+ жёлтая коробка':''} ${foilBox?'+ фольга/тиснение (setup)':''} | Торец: <b>${state.edge||'—'}</b><br>
       Инструкция: <b>${state.instruction||'—'}</b>; Печать: <b>${(state.printing||'cmyk4').toUpperCase()}</b><br>
       Дизайнов: <b>${state.designs||document.getElementById('designs').value}</b> × Тираж/дизайн: <b>${state.perDesignQty||document.getElementById('perDesignQty').value}</b> = <b>${(totalQty).toLocaleString('ru-RU')}</b><br>
-      Разовые: ${isCustom?'штамп $'+cfg.fee_mold+'; ':''}${foilBox?'коробка setup $'+(totalQty<=1000?cfg.fee_box_combo:(+cfg.fee_box_emboss+ +cfg.fee_box_foil))+'; ':''}${state.embossCards?'эмбосс карты $'+cfg.fee_cards_emboss_perdeck+'/кол; ':''}${(state.needDesign==='yes' && +state.designBudget>0)?('дизайн $'+state.designBudget+';'):''}<br>
+      Разовые: ${isCustom&&fees.mold?`штамп $${fees.mold}; `:''}${foilBox?`коробка setup $${totalQty<=1000?(+fees.box_combo||0):((+fees.box_emboss||0)+(+fees.box_foil||0))}; `:''}${state.embossCards&&fees.cards_emboss_perdeck?`эмбосс карты $${fees.cards_emboss_perdeck}/кол; `:''}${(state.needDesign==='yes' && +state.designBudget>0)?('дизайн $'+state.designBudget+';'):''}<br>
       ${logisticLine}`;
   }
 
   function buildSummary(){
+    const cfg=getCfg();
+    const fees=cfg.boxes?.fees||{};
     const fChip=document.querySelector('#deckType .chip[data-selected="1"]'); const sizeText=fChip?(fChip.dataset.w?`${fChip.dataset.w}×${fChip.dataset.h}`:`${document.getElementById('sizeW').value||'—'}×${document.getElementById('sizeH').value||'—'}`):'—';
     const cardsSel=(chipGet(document.getElementById('cardsChips'))==='other')?(document.getElementById('cardsOther').value||'—'):(chipGet(document.getElementById('cardsChips'))||'—');
     const designs=document.getElementById('designs').value||'—', perDesignQty=document.getElementById('perDesignQty').value||'—'; const total=(+designs&&+perDesignQty)?(+designs*+perDesignQty).toLocaleString('ru-RU'):'—';
@@ -945,8 +1048,8 @@ function enableDismiss(backdrop, closeSelectors){
       `Торец: ${chipGet(document.getElementById('edgeChips'))||'—'}`,
       `Инструкция: ${chipGet(document.getElementById('instrChips'))||'—'}`,
       `Печать: ${(chipGet(document.getElementById('printChips'))||'cmyk4').toUpperCase()}`,
-      `Эмбоссинг на картах: ${document.getElementById('embossCards').checked?'да (+$0.92/кол)':'нет'}`,
-      `Новый штамп/матрица: ${(chipGet(document.getElementById('deckType'))==='custom')?'да ($250, делится на тираж)':'нет'}`,
+      `Эмбоссинг на картах: ${document.getElementById('embossCards').checked?`да (+$${fees.cards_emboss_perdeck||0}/кол)`:'нет'}`,
+      `Новый штамп/матрица: ${(chipGet(document.getElementById('deckType'))==='custom')?`да ($${fees.mold||0}, делится на тираж)`:'нет'}`,
       `Комментарий: ${document.getElementById('comment').value||'—'}`,
       `${document.getElementById('deckWeight').textContent||'Вес одной колоды: —'}`,
       `${document.getElementById('deckVolume').textContent||'Объём одной колоды: —'}`,
@@ -1003,7 +1106,9 @@ document.getElementById('copyBtn').onclick = async () => {
 };
 
 function openTelegram(summary) {
-  const username = (typeof TELEGRAM_USERNAME === 'string' && TELEGRAM_USERNAME) ? TELEGRAM_USERNAME : 'Naunemo';
+  const cfg=getCfg();
+  const raw=cfg.contact?.telegram_username;
+  const username = (typeof raw === 'string' && raw.trim()) ? raw.trim() : 'Naunemo';
   const text = encodeURIComponent(summary);
 
   // deep-link в приложение Telegram с уже подставленным текстом
@@ -1021,7 +1126,9 @@ function openTelegram(summary) {
 }
 
 function openWhatsApp(summary) {
-  const phone = ('' + WHATSAPP_PHONE).replace(/\D/g, ''); // оставить только цифры
+  const cfg=getCfg();
+  const rawPhone = cfg.contact?.whatsapp_phone ?? '79930221111';
+  const phone = ('' + rawPhone).replace(/\D/g, ''); // оставить только цифры
   const text  = encodeURIComponent(summary);
   const url   = `https://wa.me/${phone}?text=${text}`;
 
@@ -1074,7 +1181,12 @@ document.getElementById('openWA').onclick = () =>
     const param=new URL(location.href).searchParams.get('q'); if(param){ try{const obj=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(param))))); Object.assign(state,obj); applyStateToUI(); stepTo(6);}catch(e){} }
   })();
 
-enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
+  window.APP_CONFIG.defaults.materials = window.APP_CONFIG.defaults.materials || cloneDeep(DEFAULT_APP_CONFIG.materials);
+  window.APP_CONFIG.defaults.decks = window.APP_CONFIG.defaults.decks || cloneDeep(DEFAULT_APP_CONFIG.decks);
+  window.APP_CONFIG.defaults.boxes = window.APP_CONFIG.defaults.boxes || cloneDeep(DEFAULT_APP_CONFIG.boxes);
+  window.APP_CONFIG.defaults.logistics = window.APP_CONFIG.defaults.logistics || cloneDeep(DEFAULT_APP_CONFIG.logistics);
+
+  enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
 })();
 </script>
 
@@ -1179,6 +1291,7 @@ enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeMod
   closeBtn.addEventListener('click', closeMenu);
   overlay.addEventListener('click', closeMenu);
   drawer.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', closeMenu));
+
 })();
 </script>
 
