@@ -113,6 +113,24 @@ header .logo.brand{flex:0 1 auto;min-width:0}
 .menu-close { margin-top:auto; align-self:flex-start; border:1px solid #d7dee3; background:#fff; padding:.45rem .6rem; border-radius:8px; cursor:pointer; }
 html.menu-locked, body.menu-locked { overflow:hidden; }
 
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.admin-head h2{margin:0;font-size:22px;color:#F4F0E5;font-family:"Cormorant Garamond","Inter",serif}
+.admin-back{font-size:14px;padding:10px 12px}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.admin-tab{border:none;border-radius:999px;padding:10px 16px;background:rgba(16,48,31,.66);color:#f0f7f2;font-weight:600;cursor:pointer;font-size:14px}
+.admin-tab[aria-selected="true"],.admin-tab.active{background:rgba(24,65,44,.86);box-shadow:0 0 0 1px rgba(230,194,102,.35) inset}
+.admin-tabpanel{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.admin-textarea{min-height:220px;resize:vertical}
+.admin-textarea.invalid{outline:1px solid rgba(248,193,180,.9);box-shadow:0 0 0 2px rgba(248,193,180,.25)}
+.admin-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.admin-status{margin-top:12px;font-size:13px;color:var(--muted);min-height:18px}
+.admin-status.ok{color:#86f0a4}
+.admin-status.error{color:#f8c1b4}
+.admin-json{position:relative}
+.admin-json-menu{position:absolute;top:calc(100% + 6px);right:0;background:rgba(8,26,15,.9);border:1px solid var(--b2);border-radius:12px;padding:10px;display:grid;gap:6px;min-width:180px;z-index:12;backdrop-filter:saturate(120%) blur(8px);-webkit-backdrop-filter:saturate(120%) blur(8px)}
+.admin-json-menu .btn{width:100%;justify-content:center}
+.admin-json-menu.hidden{display:none !important}
+
 </style>
 </head>
 <body>
@@ -121,6 +139,39 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
 
 
 <div class="container">
+  <div id="adminPanel" class="card hidden" aria-labelledby="adminHeading" role="region">
+    <div class="admin-head">
+      <h2 id="adminHeading">Администрирование</h2>
+      <a href="#" class="btn ghost admin-back">← К калькулятору</a>
+    </div>
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-tab="calculations" role="tab" aria-selected="true">Расчёты</button>
+      <button type="button" class="admin-tab" data-tab="menu" role="tab" aria-selected="false">Меню</button>
+    </div>
+    <div class="admin-tabpanel" data-tab-panel="calculations" role="tabpanel">
+      <label class="small" for="adminCalculations">JSON-конфиг для расчётов</label>
+      <textarea id="adminCalculations" class="admin-textarea" spellcheck="false" placeholder="{}"></textarea>
+    </div>
+    <div class="admin-tabpanel hidden" data-tab-panel="menu" role="tabpanel" aria-hidden="true">
+      <label class="small" for="adminMenu">JSON-описание меню</label>
+      <textarea id="adminMenu" class="admin-textarea" spellcheck="false" placeholder="[]"></textarea>
+    </div>
+    <div class="admin-actions">
+      <button id="adminSave" class="btn secondary" type="button">Сохранить</button>
+      <button id="adminApply" class="btn" type="button">Применить к калькулятору</button>
+      <button id="adminReset" class="btn ghost" type="button">Сбросить</button>
+      <div class="admin-json" data-open="0">
+        <button id="adminJsonToggle" class="btn secondary" type="button">Экспорт/Импорт JSON</button>
+        <div id="adminJsonMenu" class="admin-json-menu hidden" role="menu">
+          <button type="button" data-action="export" class="btn ghost" role="menuitem">Экспорт JSON</button>
+          <button type="button" data-action="import" class="btn ghost" role="menuitem">Импорт JSON</button>
+        </div>
+        <input id="adminJsonImport" class="hidden" type="file" accept="application/json" aria-hidden="true">
+      </div>
+    </div>
+    <div id="adminStatus" class="admin-status" role="status" aria-live="polite"></div>
+  </div>
+
   <div id="litCalcWrap">
   <div class="inline" style="display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:6px">
     <div style="display:flex;align-items:center;gap:8px">
@@ -503,6 +554,20 @@ function enableDismiss(backdrop, closeSelectors){
     return deepMerge(base,stored);
   };
   const setCfg=cfg=>localStorage.setItem('cfg_calc_master', JSON.stringify(cfg));
+  window.getCalculatorConfig=()=>{
+    try{return JSON.parse(JSON.stringify(getCfg()));}catch(e){return JSON.parse(JSON.stringify(CFG_DEFAULT));}
+  };
+  window.applyConfig=function(newConfig){
+    try{
+      const target=(newConfig&&typeof newConfig==='object')?newConfig:{};
+      setCfg(target);
+      if(typeof calc==='function') calc();
+      return window.getCalculatorConfig();
+    }catch(err){
+      console.error('applyConfig error',err);
+      throw err;
+    }
+  };
 
   function stepTo(n){ document.querySelectorAll('[data-page]').forEach(s=>s.classList.toggle('hidden', +s.dataset.page!==n)); document.querySelectorAll('.step').forEach((st,i)=>st.classList.toggle('active',i<n)); }
   window.stepTo = stepTo;
@@ -1080,7 +1145,265 @@ enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeMod
 
 <script>
 (() => {
-  const removed = new Set(['literature','photos','documents','contacts','admin']);
+  const adminRoot=document.getElementById('adminPanel');
+  if(!adminRoot) return;
+  const mainWrap=document.getElementById('litCalcWrap');
+  const sticky=document.querySelector('.sticky-bar');
+  const backLink=adminRoot.querySelector('.admin-back');
+  const calcField=document.getElementById('adminCalculations');
+  const menuField=document.getElementById('adminMenu');
+  const statusEl=document.getElementById('adminStatus');
+  const tabButtons=Array.from(adminRoot.querySelectorAll('.admin-tab'));
+  const tabPanels=Array.from(adminRoot.querySelectorAll('[data-tab-panel]'));
+  const jsonToggle=document.getElementById('adminJsonToggle');
+  const jsonMenu=document.getElementById('adminJsonMenu');
+  const jsonImport=document.getElementById('adminJsonImport');
+
+  const storePrefix='admin_';
+  const adminStore=window.adminStore||(window.adminStore={
+    get(key){
+      try{
+        const raw=localStorage.getItem(storePrefix+key);
+        if(!raw) return null;
+        return JSON.parse(raw);
+      }catch(err){
+        console.warn('adminStore.get error',err);
+        return null;
+      }
+    },
+    set(key,value){
+      if(value===undefined||value===null){
+        localStorage.removeItem(storePrefix+key);
+        return;
+      }
+      localStorage.setItem(storePrefix+key, JSON.stringify(value));
+    },
+    remove(key){
+      localStorage.removeItem(storePrefix+key);
+    }
+  });
+
+  function fillField(el,value){
+    if(!el) return;
+    if(value===undefined||value===null){
+      el.value='';
+    } else if(typeof value==='string'){
+      el.value=value;
+    } else {
+      try{el.value=JSON.stringify(value,null,2);}catch(_){el.value='';}
+    }
+    el.classList.remove('invalid');
+  }
+
+  function currentConfig(){
+    if(typeof window.getCalculatorConfig==='function'){
+      try{return window.getCalculatorConfig();}catch(e){return {};}
+    }
+    try{return JSON.parse(localStorage.getItem('cfg_calc_master')||'{}');}catch(e){return {};}
+  }
+
+  function loadInitial(){
+    const storedCalc=adminStore.get('calculations');
+    const storedMenu=adminStore.get('menu');
+    fillField(calcField, storedCalc!==null?storedCalc:currentConfig());
+    fillField(menuField, storedMenu!==null?storedMenu:[]);
+    setStatus('');
+  }
+
+  function setStatus(text,type){
+    if(!statusEl) return;
+    statusEl.textContent=text||'';
+    statusEl.classList.remove('ok','error');
+    if(type) statusEl.classList.add(type);
+  }
+
+  function parseField(el,name){
+    const raw=(el?.value||'').trim();
+    if(!raw){
+      el?.classList.remove('invalid');
+      return null;
+    }
+    try{
+      const parsed=JSON.parse(raw);
+      el.classList.remove('invalid');
+      return parsed;
+    }catch(err){
+      el?.classList.add('invalid');
+      throw new Error(`Некорректный JSON в разделе «${name}»`);
+    }
+  }
+
+  function switchTab(name){
+    tabButtons.forEach(btn=>{
+      const active=btn.dataset.tab===name;
+      btn.classList.toggle('active',active);
+      btn.setAttribute('aria-selected',active?'true':'false');
+    });
+    tabPanels.forEach(panel=>{
+      const active=panel.dataset.tabPanel===name;
+      panel.classList.toggle('hidden',!active);
+      panel.setAttribute('aria-hidden',active?'false':'true');
+    });
+  }
+  switchTab('calculations');
+  tabButtons.forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));
+
+  function closeJsonMenu(){
+    jsonMenu?.classList.add('hidden');
+    jsonToggle?.setAttribute('aria-expanded','false');
+  }
+
+  jsonToggle?.setAttribute('aria-expanded','false');
+  jsonToggle?.addEventListener('click',()=>{
+    if(!jsonMenu) return;
+    const isHidden=jsonMenu.classList.contains('hidden');
+    if(isHidden){
+      jsonMenu.classList.remove('hidden');
+      jsonToggle.setAttribute('aria-expanded','true');
+    } else {
+      closeJsonMenu();
+    }
+  });
+
+  document.addEventListener('click',e=>{
+    if(!jsonMenu||jsonMenu.classList.contains('hidden')) return;
+    if(e.target===jsonMenu||jsonMenu.contains(e.target)||e.target===jsonToggle) return;
+    closeJsonMenu();
+  });
+
+  jsonMenu?.addEventListener('click',e=>{
+    const target=e.target instanceof Element?e.target:null;
+    const btn=target?.closest('button[data-action]');
+    if(!btn) return;
+    const action=btn.dataset.action;
+    if(action==='export'){
+      try{
+        const calc=parseField(calcField,'Расчёты');
+        const menu=parseField(menuField,'Меню');
+        const payload={calculations:calc,menu};
+        const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob);
+        const link=document.createElement('a');
+        const stamp=new Date().toISOString().replace(/[:T]/g,'-').split('.')[0];
+        link.href=url;
+        link.download=`admin-config-${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        setStatus('Файл с данными экспортирован.', 'ok');
+      }catch(err){
+        setStatus(err.message||'Не удалось экспортировать JSON.', 'error');
+      }
+      closeJsonMenu();
+    } else if(action==='import'){
+      jsonImport?.click();
+    }
+  });
+
+  jsonImport?.addEventListener('change',()=>{
+    const file=jsonImport.files?.[0];
+    if(!file){
+      closeJsonMenu();
+      return;
+    }
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const text=reader.result?.toString()||'';
+        const data=JSON.parse(text||'{}');
+        if(data&&typeof data==='object'){
+          if('calculations' in data) fillField(calcField,data.calculations);
+          if('menu' in data) fillField(menuField,data.menu);
+          setStatus('Данные импортированы. Не забудьте сохранить.', 'ok');
+        } else {
+          throw new Error('Ожидался объект.');
+        }
+      }catch(err){
+        console.error('import error',err);
+        setStatus('Не удалось импортировать JSON.', 'error');
+      }
+      jsonImport.value='';
+      closeJsonMenu();
+    };
+    reader.onerror=()=>{
+      setStatus('Ошибка чтения файла.', 'error');
+      jsonImport.value='';
+      closeJsonMenu();
+    };
+    reader.readAsText(file);
+  });
+
+  function handleSave(options={}){
+    try{
+      const calc=parseField(calcField,'Расчёты');
+      const menu=parseField(menuField,'Меню');
+      if(calc===null) adminStore.set('calculations',null); else adminStore.set('calculations',calc);
+      if(menu===null) adminStore.set('menu',null); else adminStore.set('menu',menu);
+      if(!options.silent) setStatus('Изменения сохранены.', 'ok');
+      return {calc,menu};
+    }catch(err){
+      setStatus(err.message||'Не удалось сохранить изменения.', 'error');
+      throw err;
+    }
+  }
+
+  document.getElementById('adminSave')?.addEventListener('click',()=>{
+    try{handleSave({silent:false});}catch(_){}}
+  });
+
+  document.getElementById('adminApply')?.addEventListener('click',()=>{
+    try{
+      const {calc}=handleSave({silent:true});
+      if(typeof window.applyConfig==='function'){
+        window.applyConfig(calc||{});
+        setStatus('Конфигурация применена к калькулятору.', 'ok');
+      } else {
+        setStatus('Не удалось найти applyConfig.', 'error');
+      }
+    }catch(err){
+      console.warn(err);
+    }
+  });
+
+  document.getElementById('adminReset')?.addEventListener('click',()=>{
+    adminStore.set('calculations',null);
+    adminStore.set('menu',null);
+    loadInitial();
+    setStatus('Данные сброшены.', 'ok');
+  });
+
+  backLink?.addEventListener('click',e=>{
+    e.preventDefault();
+    if(location.hash==='#/admin'){
+      history.replaceState(null,'',location.pathname+location.search);
+    } else {
+      location.hash='';
+    }
+    renderRoute();
+  });
+
+  function renderRoute(){
+    const isAdmin=(location.hash||'')==='#/admin';
+    adminRoot.classList.toggle('hidden',!isAdmin);
+    mainWrap?.classList.toggle('hidden',isAdmin);
+    sticky?.classList.toggle('hidden',isAdmin);
+    if(isAdmin){
+      loadInitial();
+      closeJsonMenu();
+    } else {
+      closeJsonMenu();
+    }
+  }
+
+  window.addEventListener('hashchange',renderRoute);
+  renderRoute();
+})();
+</script>
+
+<script>
+(() => {
+  const removed = new Set(['literature','photos','documents','contacts']);
   function fallback() {
     const h = (location.hash || '').replace('#','');
     if (removed.has(h)) {
