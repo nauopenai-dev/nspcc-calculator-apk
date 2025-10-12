@@ -296,6 +296,11 @@ textarea{min-height:90px;resize:vertical}
       <div><div class="small">Итог с учётом формы оплаты (руб.)</div><div id="totalIncl" class="big">—</div></div>
     </div>
     <div class="small" id="noteVat" style="margin-top:6px"></div>
+    <div class="small" id="deckWeight"></div>
+    <div class="small" id="deckVolume"></div>
+    <div class="small" id="totalWeight"></div>
+    <div class="small" id="totalVolume"></div>
+    <div class="small" id="logisticsCost"></div>
     <details class="details" style="margin-top:10px"><summary>Как посчитано</summary><div id="howCalc" class="small"></div></details>
     <div class="row two" style="margin-top:8px">
       <button id="calcBtn" class="btn secondary" data-link>Пересчитать</button>
@@ -399,6 +404,32 @@ textarea{min-height:90px;resize:vertical}
       <div><label>Эмбосс карты $/кол</label><input id="fee_cards_emboss_perdeck" type="number" step="0.01"></div>
     </div>
 
+    <h3 style="margin:10px 0 6px">Логистика</h3>
+    <div class="row two">
+      <div><label>Логистика, ₽ за кг</label><input id="cfg_fx_logistics_rate_rub_per_kg" type="number" step="1"></div>
+      <div><label>Объёмный фактор, кг/м³</label><input id="cfg_logistics_volumetric_factor_kg_per_m3" type="number" step="1"></div>
+      <div><label>Режим расчёта</label><select id="cfg_logistics_mode"><option value="by_dim_factor">По объёмному весу</option><option value="by_m3_rate">По ставке за м³</option></select></div>
+      <div><label>Логистика, ₽ за м³</label><input id="cfg_fx_logistics_rate_rub_per_m3" type="number" step="1"></div>
+    </div>
+
+    <h3 style="margin:10px 0 6px">Материал и толщина</h3>
+    <div class="row two">
+      <div><label>Бумага 250–300, г/м²</label><input id="cfg_paper_gsm_250_300" type="number" step="1"></div>
+      <div><label>Бумага 300–350, г/м²</label><input id="cfg_paper_gsm_300_350" type="number" step="1"></div>
+      <div><label>Бумага 350–400, г/м²</label><input id="cfg_paper_gsm_350_400" type="number" step="1"></div>
+      <div><label>Толщина 250–300, мм</label><input id="cfg_thickness_250_300" type="number" step="0.01"></div>
+      <div><label>Толщина 300–350, мм</label><input id="cfg_thickness_300_350" type="number" step="0.01"></div>
+      <div><label>Толщина 350–400, мм</label><input id="cfg_thickness_350_400" type="number" step="0.01"></div>
+    </div>
+
+    <h3 style="margin:10px 0 6px">Жёлтая коробка (дополнительно)</h3>
+    <div class="row two">
+      <div><label>Доп. вес, г</label><input id="cfg_yellow_box_add_weight_g" type="number" step="1"></div>
+      <div><label>Ширина +, мм</label><input id="cfg_yellow_box_add_outer_mm_w" type="number" step="1"></div>
+      <div><label>Высота +, мм</label><input id="cfg_yellow_box_add_outer_mm_h" type="number" step="1"></div>
+      <div><label>Глубина +, мм</label><input id="cfg_yellow_box_add_outer_mm_d" type="number" step="1"></div>
+    </div>
+
     <div class="actions">
       <button id="adminSave" class="btn" data-link>Сохранить</button>
       <button id="adminReset" class="btn secondary" data-link>Сбросить</button>
@@ -479,9 +510,67 @@ function enableDismiss(backdrop, closeSelectors){
     run_lid_300_350:-39.6, run_standard_300_350:-42.7, run_magnet_300_350:-31.6, run_lid_350_400:-30.8, run_default:-40,
     run_5000_vs_4000:-10, run_10000_vs_4000:-20, run_15000_vs_4000:-25,
     fee_mold:250, fee_box_emboss:428, fee_box_foil:428, fee_box_combo:675, fee_cards_emboss_perdeck:0.92,
-    preferCatalog:true
+    preferCatalog:true,
+    sizes_mm:{poker:[63,88], bridge:[57,89], tarot:[70,120], mak:[90,90], mini:[42,63]},
+    paper_gsm_presets:{"250-300":280, "300-350":330, "350-400":380},
+    material_density:{pvc:1.35, petg:1.27},
+    card_thickness_mm:{"250-300":0.30, "300-350":0.33, "350-400":0.36},
+    box_types:{
+      tuck:{
+        add_weight_g:{poker:18, bridge:18, tarot:30, mak:22, mini:15},
+        outer_mm:{poker:[65,90,20], bridge:[59,91,20], tarot:[74,122,32], mak:[93,93,25], mini:[48,68,18]}
+      },
+      lidbase:{
+        add_weight_g:{poker:40, bridge:40, tarot:55, mak:48, mini:32},
+        outer_mm:{poker:[70,95,28], bridge:[65,96,28], tarot:[80,130,40], mak:[100,100,35], mini:[55,73,24]}
+      },
+      magnetic:{
+        add_weight_g:{poker:85, bridge:85, tarot:120, mak:100, mini:70},
+        outer_mm:{poker:[85,125,28], bridge:[80,120,28], tarot:[95,150,45], mak:[115,115,38], mini:[70,100,24]}
+      },
+      drawer:{
+        add_weight_g:{poker:75, bridge:75, tarot:100, mak:90, mini:60},
+        outer_mm:{poker:[80,120,26], bridge:[75,115,26], tarot:[90,145,42], mak:[110,110,36], mini:[65,95,22]}
+      }
+    },
+    weight_addons:{
+      yellow_box:{add_weight_g:25, add_outer_mm:[7,7,5]},
+      instruction_g_per_page:0.45,
+      gilded_edges_multiplier:0.06
+    },
+    logistics:{
+      packaging_buffer:0.03,
+      volumetric_factor_kg_per_m3:167,
+      mode:'by_dim_factor'
+    },
+    fx:{
+      logistics_rate_rub_per_kg:107,
+      logistics_rate_rub_per_m3:null
+    },
+    instruction_pages:{leaflet:4, book96:96, book200:200},
+    box_type_map:{standard:'tuck', lidbase:'lidbase', magnet:'magnetic', sliding:'drawer', nobox:'tuck'}
   };
-  const getCfg=()=>Object.assign({},CFG_DEFAULT, JSON.parse(localStorage.getItem('cfg_calc_master')||'{}'));
+  const deepMerge=(target,source)=>{
+    if(!source||typeof source!=='object') return target;
+    Object.keys(source).forEach(key=>{
+      const src=source[key];
+      if(Array.isArray(src)){
+        target[key]=src.slice();
+      } else if(src&&typeof src==='object'){
+        const base=Array.isArray(target[key])?target[key].slice(): (target[key]&&typeof target[key]==='object'?target[key]:{});
+        target[key]=deepMerge(base,src);
+      } else {
+        target[key]=src;
+      }
+    });
+    return target;
+  };
+  const getCfg=()=>{
+    let stored={};
+    try{stored=JSON.parse(localStorage.getItem('cfg_calc_master')||'{}');}catch(e){stored={};}
+    const base=JSON.parse(JSON.stringify(CFG_DEFAULT));
+    return deepMerge(base,stored);
+  };
   const setCfg=cfg=>localStorage.setItem('cfg_calc_master', JSON.stringify(cfg));
 
   function openAdminModal(){ adminLoad(); showModal(document.getElementById('adminModal')); }
@@ -492,10 +581,114 @@ function enableDismiss(backdrop, closeSelectors){
     if(checkAdmin(p)){ sessionStorage.setItem('admin_ok','1'); openAdminModal(); } else if(p){ alert('Неверный пароль'); }
   };
 
-  const adminFields=['base_tarot','base_poker','base_bridge','base_mak','pct_box_nobox','pct_box_standard','pct_box_magnet','pct_box_sliding','pct_paper_350_400','pct_paper_250_300','pct_gloss','pct_linen','pct_edge_gold','pct_edge_black','pct_edge_silver','pct_edge_metallic','pct_edge_iris','pct_yellow','pct_cmyk6','pct_instr_leaf','pct_instr_96','pct_instr_200','run_lid_300_350','run_standard_300_350','run_magnet_300_350','run_lid_350_400','run_default','run_5000_vs_4000','run_10000_vs_4000','run_15000_vs_4000','fee_mold','fee_box_emboss','fee_box_foil','fee_box_combo','fee_cards_emboss_perdeck'];
-  function adminLoad(){const cfg=getCfg(); adminFields.forEach(id=>{const el=document.getElementById(id); if(el) el.value=cfg[id];});}
-  function adminSave(){const cfg=getCfg(); adminFields.forEach(id=>{cfg[id]=+(document.getElementById(id).value||0)}); setCfg(cfg); document.getElementById('adminStatus').textContent='Сохранено'; setTimeout(()=>document.getElementById('adminStatus').textContent='',1500); calc();}
-  function adminReset(){setCfg(CFG_DEFAULT); adminLoad(); document.getElementById('adminStatus').textContent='Сброшено'; setTimeout(()=>document.getElementById('adminStatus').textContent='',1500); calc();}
+  const adminFields=[
+    {id:'base_tarot',path:'base_tarot',type:'number'},
+    {id:'base_poker',path:'base_poker',type:'number'},
+    {id:'base_bridge',path:'base_bridge',type:'number'},
+    {id:'base_mak',path:'base_mak',type:'number'},
+    {id:'pct_box_nobox',path:'pct_box_nobox',type:'number'},
+    {id:'pct_box_standard',path:'pct_box_standard',type:'number'},
+    {id:'pct_box_magnet',path:'pct_box_magnet',type:'number'},
+    {id:'pct_box_sliding',path:'pct_box_sliding',type:'number'},
+    {id:'pct_paper_350_400',path:'pct_paper_350_400',type:'number'},
+    {id:'pct_paper_250_300',path:'pct_paper_250_300',type:'number'},
+    {id:'pct_gloss',path:'pct_gloss',type:'number'},
+    {id:'pct_linen',path:'pct_linen',type:'number'},
+    {id:'pct_edge_gold',path:'pct_edge_gold',type:'number'},
+    {id:'pct_edge_black',path:'pct_edge_black',type:'number'},
+    {id:'pct_edge_silver',path:'pct_edge_silver',type:'number'},
+    {id:'pct_edge_metallic',path:'pct_edge_metallic',type:'number'},
+    {id:'pct_edge_iris',path:'pct_edge_iris',type:'number'},
+    {id:'pct_yellow',path:'pct_yellow',type:'number'},
+    {id:'pct_cmyk6',path:'pct_cmyk6',type:'number'},
+    {id:'pct_instr_leaf',path:'pct_instr_leaf',type:'number'},
+    {id:'pct_instr_96',path:'pct_instr_96',type:'number'},
+    {id:'pct_instr_200',path:'pct_instr_200',type:'number'},
+    {id:'run_lid_300_350',path:'run_lid_300_350',type:'number'},
+    {id:'run_standard_300_350',path:'run_standard_300_350',type:'number'},
+    {id:'run_magnet_300_350',path:'run_magnet_300_350',type:'number'},
+    {id:'run_lid_350_400',path:'run_lid_350_400',type:'number'},
+    {id:'run_default',path:'run_default',type:'number'},
+    {id:'run_5000_vs_4000',path:'run_5000_vs_4000',type:'number'},
+    {id:'run_10000_vs_4000',path:'run_10000_vs_4000',type:'number'},
+    {id:'run_15000_vs_4000',path:'run_15000_vs_4000',type:'number'},
+    {id:'fee_mold',path:'fee_mold',type:'number'},
+    {id:'fee_box_emboss',path:'fee_box_emboss',type:'number'},
+    {id:'fee_box_foil',path:'fee_box_foil',type:'number'},
+    {id:'fee_box_combo',path:'fee_box_combo',type:'number'},
+    {id:'fee_cards_emboss_perdeck',path:'fee_cards_emboss_perdeck',type:'number'},
+    {id:'cfg_fx_logistics_rate_rub_per_kg',path:'fx.logistics_rate_rub_per_kg',type:'number'},
+    {id:'cfg_logistics_volumetric_factor_kg_per_m3',path:'logistics.volumetric_factor_kg_per_m3',type:'number'},
+    {id:'cfg_logistics_mode',path:'logistics.mode',type:'string'},
+    {id:'cfg_fx_logistics_rate_rub_per_m3',path:'fx.logistics_rate_rub_per_m3',type:'numberOrNull'},
+    {id:'cfg_paper_gsm_250_300',path:'paper_gsm_presets.250-300',type:'number'},
+    {id:'cfg_paper_gsm_300_350',path:'paper_gsm_presets.300-350',type:'number'},
+    {id:'cfg_paper_gsm_350_400',path:'paper_gsm_presets.350-400',type:'number'},
+    {id:'cfg_thickness_250_300',path:'card_thickness_mm.250-300',type:'number'},
+    {id:'cfg_thickness_300_350',path:'card_thickness_mm.300-350',type:'number'},
+    {id:'cfg_thickness_350_400',path:'card_thickness_mm.350-400',type:'number'},
+    {id:'cfg_yellow_box_add_weight_g',path:'weight_addons.yellow_box.add_weight_g',type:'number'},
+    {id:'cfg_yellow_box_add_outer_mm_w',path:'weight_addons.yellow_box.add_outer_mm.0',type:'number'},
+    {id:'cfg_yellow_box_add_outer_mm_h',path:'weight_addons.yellow_box.add_outer_mm.1',type:'number'},
+    {id:'cfg_yellow_box_add_outer_mm_d',path:'weight_addons.yellow_box.add_outer_mm.2',type:'number'}
+  ];
+  const getByPath=(obj,path)=>path.split('.').reduce((acc,key)=>acc==null?undefined:acc[key],obj);
+  const setByPath=(obj,path,value)=>{
+    const parts=path.split('.');
+    let cur=obj;
+    for(let i=0;i<parts.length-1;i++){
+      const key=parts[i];
+      if(cur[key]==null||typeof cur[key]!=='object'){
+        cur[key]=/^[0-9]+$/.test(parts[i+1])?[]:{};
+      }
+      cur=cur[key];
+    }
+    cur[parts[parts.length-1]]=value;
+  };
+  function adminLoad(){
+    const cfg=getCfg();
+    adminFields.forEach(field=>{
+      const el=document.getElementById(field.id);
+      if(!el) return;
+      const val=getByPath(cfg,field.path);
+      if(field.type==='numberOrNull' && (val===null||val===undefined)){
+        el.value='';
+      } else if(el.tagName==='SELECT'){
+        el.value=(val??'').toString();
+      } else if(val!==undefined){
+        el.value=val;
+      } else {
+        el.value='';
+      }
+    });
+  }
+  function adminSave(){
+    const cfg=getCfg();
+    adminFields.forEach(field=>{
+      const el=document.getElementById(field.id);
+      if(!el) return;
+      let value=el.value;
+      if(field.type==='numberOrNull'){
+        value=value.trim();
+        setByPath(cfg,field.path,value===''?null:+value);
+      } else if(field.type==='number'){
+        setByPath(cfg,field.path,+value||0);
+      } else {
+        setByPath(cfg,field.path,value);
+      }
+    });
+    setCfg(cfg);
+    document.getElementById('adminStatus').textContent='Сохранено';
+    setTimeout(()=>document.getElementById('adminStatus').textContent='',1500);
+    calc();
+  }
+  function adminReset(){
+    setCfg(JSON.parse(JSON.stringify(CFG_DEFAULT)));
+    adminLoad();
+    document.getElementById('adminStatus').textContent='Сброшено';
+    setTimeout(()=>document.getElementById('adminStatus').textContent='',1500);
+    calc();
+  }
   document.getElementById('adminSave').onclick=adminSave; document.getElementById('adminReset').onclick=adminReset;
 
   function stepTo(n){ document.querySelectorAll('[data-page]').forEach(s=>s.classList.toggle('hidden', +s.dataset.page!==n)); document.querySelectorAll('.step').forEach((st,i)=>st.classList.toggle('active',i<n)); }
@@ -568,10 +761,10 @@ function enableDismiss(backdrop, closeSelectors){
     if(typeof p.yellow==='boolean'){cand=cand.filter(r=>typeof r.yellow!=='boolean'||r.yellow===p.yellow);}
     if(!cand.length) return null; return nearTierPick(cand,p.qty);
   }
-  function baseUSD(format){const cfg=getCfg(); if(format==='tarot')return+cfg.base_tarot; if(format==='poker')return+cfg.base_poker; if(format==='bridge')return+cfg.base_bridge; if(format==='mini'||format==='mak')return+cfg.base_mak; return 0;}
+  function baseUSD(format,cfg){if(format==='tarot')return+cfg.base_tarot; if(format==='poker')return+cfg.base_poker; if(format==='bridge')return+cfg.base_bridge; if(format==='mini'||format==='mak')return+cfg.base_mak; return 0;}
   function runDiscount(box,density,qty,cfg){ if(qty<=500) return 0; const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)); const t=clamp((qty-500)/(4000-500),0,1); let p4000=+cfg.run_default; if(box==='lidbase'&&density==='300-350')p4000=+cfg.run_lid_300_350; if(box==='standard'&&density==='300-350')p4000=+cfg.run_standard_300_350; if(box==='magnet'&&density==='300-350')p4000=+cfg.run_magnet_300_350; if(box==='lidbase'&&density==='350-400')p4000=+cfg.run_lid_350_400; let p=t*p4000; if(qty>4000){ if(qty<=5000) p+= +cfg.run_5000_vs_4000*((qty-4000)/1000); else if(qty<=10000){ p+= +cfg.run_5000_vs_4000; p+= +cfg.run_10000_vs_4000*((qty-5000)/5000);} else { p+= +cfg.run_5000_vs_4000 + +cfg.run_10000_vs_4000; p+= +cfg.run_15000_vs_4000*((Math.min(qty,15000)-10000)/5000);} } return p; }
-  function modelUSD(format,qty,o){
-    const cfg=getCfg(); let usd=baseUSD(format); if(!(usd>0)) return null;
+  function modelUSD(format,qty,o,cfg){
+    let usd=baseUSD(format,cfg); if(!(usd>0)) return null;
     if(o.box==='nobox') usd*= (1+ +cfg.pct_box_nobox/100);
     if(o.box==='standard') usd*= (1+ +cfg.pct_box_standard/100);
     if(o.box==='magnet') usd*= (1+ +cfg.pct_box_magnet/100);
@@ -590,6 +783,219 @@ function enableDismiss(backdrop, closeSelectors){
     return usd;
   }
 
+  function getCardAreaM2(state,cfg){
+    let dims=null;
+    if(state.customSize?.enabled){
+      dims=[+state.customSize.w_mm||0,+state.customSize.h_mm||0];
+    } else if(cfg.sizes_mm?.[state.format]){
+      dims=cfg.sizes_mm[state.format];
+    } else if(Array.isArray(state.cardSize_mm)){
+      dims=state.cardSize_mm;
+    }
+    if(!dims) dims=[63,88];
+    return (dims[0]/1000)*(dims[1]/1000);
+  }
+
+  function getGsmEquivalent(state,cfg){
+    if(state.material?.type==='paper'){
+      const preset=state.material.paperPreset||'300-350';
+      return cfg.paper_gsm_presets?.[preset] ?? cfg.paper_gsm_presets['300-350'];
+    }
+    if(state.material?.type==='plastic'){
+      const rho=(cfg.material_density?.[state.material.kind||'pvc']) ?? cfg.material_density.pvc;
+      const thick=state.material.thickness_mm ?? 0.31;
+      return thick*1000*rho;
+    }
+    return cfg.paper_gsm_presets['300-350'];
+  }
+
+  function getGramsPerCard(area_m2,gsm_equiv){ return area_m2 * gsm_equiv; }
+
+  function getDeckStackHeightMm(state,cfg){
+    const cards=state.cardsPerDeck||0;
+    if(state.material?.type==='paper'){
+      const preset=state.material.paperPreset||'300-350';
+      const thick=cfg.card_thickness_mm?.[preset] ?? cfg.card_thickness_mm['300-350'];
+      return cards * thick;
+    }
+    const thick=state.material?.thickness_mm ?? 0.31;
+    return cards * thick;
+  }
+
+  function computeDeckWeightG(state,cfg){
+    const area=getCardAreaM2(state,cfg), gsm=getGsmEquivalent(state,cfg), gpc=getGramsPerCard(area,gsm);
+    const base_cards_g=gpc * (state.cardsPerDeck||0);
+    const boxData=cfg.box_types?.[state.boxType];
+    let box_g=0;
+    if(boxData){
+      if(boxData.add_weight_g?.hasOwnProperty(state.format)) box_g=boxData.add_weight_g[state.format];
+      else {
+        const fallbackKey=Object.keys(boxData.add_weight_g||{})[0];
+        if(fallbackKey) box_g=boxData.add_weight_g[fallbackKey];
+      }
+    }
+    const instrPages=state.instruction?.enabled ? (state.instruction.pages||0) : 0;
+    const instrWeight=instrPages * (cfg.weight_addons?.instruction_g_per_page||0);
+    const gildMult=state.gilded_edges ? (1+(cfg.weight_addons?.gilded_edges_multiplier||0)) : 1;
+    const yellowAdd=state.yellow_box ? (cfg.weight_addons?.yellow_box?.add_weight_g||0) : 0;
+    const cards_g=base_cards_g * gildMult;
+    const total_g=Math.round(cards_g + (box_g||0) + instrWeight + yellowAdd);
+    return {per_deck_g:Math.round(cards_g), with_pack_g:total_g};
+  }
+
+  function getPackedOuterMm(state,cfg){
+    const boxData=cfg.box_types?.[state.boxType];
+    let base=null;
+    if(boxData?.outer_mm?.[state.format]){
+      base=boxData.outer_mm[state.format].slice();
+    }
+    if(!base){
+      const dims=state.customSize?.enabled? [state.customSize.w_mm||63,state.customSize.h_mm||88]: (state.cardSize_mm||cfg.sizes_mm?.[state.format]||[63,88]);
+      const stack=Math.max(Math.ceil(getDeckStackHeightMm(state,cfg))+2,10);
+      base=[Math.ceil((dims?.[0]||63)+4), Math.ceil((dims?.[1]||88)+4), stack];
+    }
+    if(state.yellow_box){
+      const addon=cfg.weight_addons?.yellow_box?.add_outer_mm;
+      if(Array.isArray(addon)&&addon.length===3){
+        base[0]+=addon[0]; base[1]+=addon[1]; base[2]+=addon[2];
+      }
+    }
+    return base;
+  }
+
+  function computeShipmentTotals(state,cfg){
+    const deckW=computeDeckWeightG(state,cfg).with_pack_g;
+    const outer=getPackedOuterMm(state,cfg);
+    const qty=state.qty||0;
+    const buffer=cfg.logistics?.packaging_buffer??0;
+    let total_weight_g=deckW * qty;
+    total_weight_g*= (1+buffer);
+    const total_weight_kg=Math.ceil(total_weight_g/100)/10;
+    const perDeck_m3=(outer[0]/1000)*(outer[1]/1000)*(outer[2]/1000);
+    let total_volume_m3=perDeck_m3*qty;
+    total_volume_m3*= (1+buffer);
+    const dim_kg=total_volume_m3*(cfg.logistics?.volumetric_factor_kg_per_m3??0);
+    const mode=cfg.logistics?.mode||'by_dim_factor';
+    const billable_weight_kg=(mode==='by_m3_rate')? total_weight_kg : Math.max(total_weight_kg,dim_kg);
+    return {per_deck_m3:perDeck_m3,total_weight_kg,total_volume_m3,billable_weight_kg};
+  }
+
+  function computeLogisticsCostRub(state,cfg){
+    const t=computeShipmentTotals(state,cfg);
+    if(cfg.logistics?.mode==='by_m3_rate' && cfg.fx?.logistics_rate_rub_per_m3){
+      return {logistics_rub:Math.round(t.total_volume_m3*(cfg.fx.logistics_rate_rub_per_m3||0)), method:'m3'};
+    }
+    return {logistics_rub:Math.round(t.billable_weight_kg*(cfg.fx?.logistics_rate_rub_per_kg||0)), method:'kg_dim'};
+  }
+
+  function calcQuote(state,cfg){
+    let usd=null, source='model';
+    if(cfg.preferCatalog && !state.isCustom && state.catalogPayload){
+      const cat=catalogMatch(state.catalogPayload);
+      if(cat){ usd=cat.price_usd; source=`catalog @${cat.tier}`; }
+    }
+    const designBudgetUSD=state.designBudgetUSD||0;
+    if(!(usd>0)){
+      usd=modelUSD(state.format,state.qty,{
+        box:state.box,
+        material:state.materialType,
+        density:state.materialPaperPreset,
+        plasticThick:state.plasticThick,
+        coating:state.coating,
+        edge:state.edge,
+        yellow:state.yellow,
+        printing:state.printing,
+        instruction:state.instructionType,
+        embossCards:state.embossCards,
+        designBudgetUSD,
+        fee_mold:state.fee_mold,
+        fee_box:state.fee_box
+      },cfg);
+      source='model';
+    } else {
+      let extras=0;
+      if(state.embossCards) extras+= +cfg.fee_cards_emboss_perdeck;
+      if(state.qty>0){
+        if(designBudgetUSD>0) extras+=designBudgetUSD/state.qty;
+        if(state.fee_mold>0) extras+=state.fee_mold/state.qty;
+        if(state.fee_box>0) extras+=state.fee_box/state.qty;
+      }
+      usd+=extras;
+    }
+    if(!(usd>0)) return null;
+
+    const usdClient=usd*(1+MARGIN);
+    const rubPerDeck=usdClient*state.fx;
+    const rubTotal=rubPerDeck*state.qty;
+
+    const deck=computeDeckWeightG(state,cfg);
+    const shp=computeShipmentTotals(state,cfg);
+    const logi=computeLogisticsCostRub(state,cfg);
+
+    return {
+      source,
+      usd,
+      usdClient,
+      rubPerDeck,
+      rubTotal,
+      rubTotalIncl:rubTotal,
+      weight:{
+        per_deck_g:deck.per_deck_g,
+        per_deck_with_pack_g:deck.with_pack_g,
+        per_deck_m3:shp.per_deck_m3,
+        total_kg:shp.total_weight_kg,
+        total_m3:shp.total_volume_m3,
+        billable_kg:shp.billable_weight_kg
+      },
+      logistics_rub:logi.logistics_rub,
+      logistics_method:logi.method
+    };
+  }
+
+  function renderLogistics(result){
+    const weight=result?.weight;
+    const deckWeightEl=$('deckWeight');
+    if(deckWeightEl){
+      deckWeightEl.textContent=weight?`Вес одной колоды: ${Math.round(weight.per_deck_with_pack_g).toLocaleString('ru-RU')} г`:'Вес одной колоды: —';
+    }
+    const deckVolumeEl=$('deckVolume');
+    if(deckVolumeEl){
+      if(weight){
+        const liters=(weight.per_deck_m3||0)*1000;
+        deckVolumeEl.textContent=`Объём одной колоды: ${liters.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} л`;
+      } else {
+        deckVolumeEl.textContent='Объём одной колоды: —';
+      }
+    }
+    const totalWeightEl=$('totalWeight');
+    if(totalWeightEl){
+      if(weight){
+        const totalKg=Number(weight.total_kg||0);
+        totalWeightEl.textContent=`Вес партии: ${totalKg.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})} кг`;
+      } else {
+        totalWeightEl.textContent='Вес партии: —';
+      }
+    }
+    const totalVolumeEl=$('totalVolume');
+    if(totalVolumeEl){
+      if(weight){
+        const vol=Number(weight.total_m3||0);
+        totalVolumeEl.textContent=`Объём партии: ${vol.toLocaleString('ru-RU',{minimumFractionDigits:3,maximumFractionDigits:3})} м³`;
+      } else {
+        totalVolumeEl.textContent='Объём партии: —';
+      }
+    }
+    const logisticsEl=$('logisticsCost');
+    if(logisticsEl){
+      if(result){
+        const cost=fmtRUB(result.logistics_rub||0);
+        logisticsEl.textContent=`Логистика: ${cost} (по ${result.logistics_method||'kg_dim'})`;
+      } else {
+        logisticsEl.textContent='Логистика: —';
+      }
+    }
+  }
+
   function calc(){
     const fChip=document.querySelector('#deckType .chip[data-selected="1"]'); const format=fChip?fChip.dataset.val:''; const isCustom=(format==='custom');
     const sizeStd=!isCustom?(fChip?(fChip.dataset.w?`${fChip.dataset.w}x${fChip.dataset.h}`:''):''):`${+document.getElementById('sizeW').value||''}x${+document.getElementById('sizeH').value||''}`;
@@ -603,31 +1009,111 @@ function enableDismiss(backdrop, closeSelectors){
 
     const errors=[]; if(!format) errors.push('Тип колоды'); if(material==='paper'&&!density) errors.push('Плотность бумаги');
     if(!material) errors.push('Материал'); if(!coating) errors.push('Покрытие'); if(!box) errors.push('Тип коробки'); if(!cardsNum) errors.push('Карт в колоде'); if(!designs||!perDesignQty) errors.push('Тираж/дизайны'); if(isCustom &&(!+document.getElementById('sizeW').value||!+document.getElementById('sizeH').value)) errors.push('Размер Ш×Д');
-    if(errors.length){document.getElementById('pricePerDeck').textContent='—';document.getElementById('totalEx').textContent='—';document.getElementById('totalIncl').textContent='—';document.getElementById('stickyPrice').textContent='—';document.getElementById('howCalc').innerHTML='<span style="color:var(--warn)">Заполните: '+errors.join(', ')+'</span>'; return;}
-
-    const cfg=getCfg();
-    let usd=null, source='model';
-    if(cfg.preferCatalog && !isCustom){
-      const cat=catalogMatch({format,qty:totalQty,cards:cardsNum||undefined,material,density:(material==='paper'?density:undefined),box,edge,instruction,printing,coating,size:sizeStd,yellow});
-      if(cat){ usd=cat.price_usd; source=`catalog @${cat.tier}`; }
+    if(errors.length){
+      document.getElementById('pricePerDeck').textContent='—';
+      document.getElementById('totalEx').textContent='—';
+      document.getElementById('totalIncl').textContent='—';
+      document.getElementById('stickyPrice').textContent='—';
+      document.getElementById('howCalc').innerHTML='<span style="color:var(--warn)">Заполните: '+errors.join(', ')+'</span>';
+      renderLogistics(null);
+      return;
     }
 
+    const cfg=getCfg();
+    const fx=parseFx();
     let fee_box=0; if(foilBox){ const combo=+cfg.fee_box_combo, emb=+cfg.fee_box_emboss, fol=+cfg.fee_box_foil; fee_box=(totalQty<=1000 && combo>0)?combo:(emb+fol); }
-    const fee_mold=(isCustom? +cfg.fee_mold:0); const designBudgetUSD=(state.needDesign==='yes')? (parseFloat(state.designBudget||'0')||0):0;
-    if(!(usd>0)){ usd=modelUSD(format,totalQty,{box,material,density,plasticThick,coating,edge,yellow,printing,instruction,embossCards,designBudgetUSD,fee_mold,fee_box}); source='model'; }
-    else { let extras=0; if(embossCards) extras+= +cfg.fee_cards_emboss_perdeck; if(totalQty>0){extras+=(designBudgetUSD>0?designBudgetUSD/totalQty:0)+(fee_mold>0?fee_mold/totalQty:0)+(fee_box>0?fee_box/totalQty:0);} usd+=extras; }
-    if(!(usd>0)){ document.getElementById('howCalc').innerHTML='<span style="color:var(--warn)">Нет подходящей базы.</span>'; return;}
+    const fee_mold=(isCustom? +cfg.fee_mold:0);
+    const designBudgetUSD=(state.needDesign==='yes')? (parseFloat(state.designBudget||'0')||0):0;
 
-    const fx=parseFx(); const usdClient=usd*(1+MARGIN); const rubPerDeck=usdClient*fx; const rubTotalEx=rubPerDeck*totalQty; const rubTotalIncl=rubTotalEx; document.getElementById('noteVat').textContent='Без НДС.';
+    const catalogPayload=(!isCustom && cfg.preferCatalog)?{
+      format,
+      qty:totalQty,
+      cards:cardsNum||undefined,
+      material,
+      density:(material==='paper'?density:undefined),
+      box,
+      edge,
+      instruction,
+      printing,
+      coating,
+      size:sizeStd,
+      yellow
+    }:null;
 
-    document.getElementById('pricePerDeck').textContent=fmtRUB(rubPerDeck); document.getElementById('totalEx').textContent=fmtRUB(rubTotalEx); document.getElementById('totalIncl').textContent=fmtRUB(rubTotalIncl); document.getElementById('stickyPrice').textContent=fmtRUB(rubPerDeck);
-    document.getElementById('howCalc').innerHTML=`Источник: <b>${source}</b>${source.startsWith('catalog')?'':' (база × опции × кривая + разовые)'}<br>
-      Формат: <b>${format.toUpperCase()}</b> | Размер: <b>${isCustom?(document.getElementById('sizeW').value+'×'+document.getElementById('sizeH').value):sizeStd}</b><br>
+    const customSizeObj=isCustom?{
+      enabled:true,
+      w_mm:+document.getElementById('sizeW').value||0,
+      h_mm:+document.getElementById('sizeH').value||0
+    }:{enabled:false};
+    const cardSizeMm=isCustom?[customSizeObj.w_mm,customSizeObj.h_mm]:[(fChip&&fChip.dataset.w)?+fChip.dataset.w:0,(fChip&&fChip.dataset.h)?+fChip.dataset.h:0];
+
+    const materialObj={type:material||'paper',kind:'pvc'};
+    if(material==='paper'){materialObj.paperPreset=density||'300-350';}
+    if(material==='plastic'){materialObj.thickness_mm=plasticThick?parseFloat(plasticThick):undefined;}
+
+    const quoteState={
+      format,
+      qty:totalQty,
+      isCustom,
+      sizeStd,
+      customSize:customSizeObj,
+      cardSize_mm:cardSizeMm,
+      cardsPerDeck:cardsNum,
+      box,
+      boxType:(cfg.box_type_map?.[box])||box,
+      material:materialObj,
+      materialType:material||'paper',
+      materialPaperPreset:(material==='paper')?density:'',
+      plasticThick:plasticThick||'',
+      coating,
+      printing,
+      edge,
+      yellow_box:yellow,
+      yellow,
+      gilded_edges:['gold','silver','metallic','iris'].includes(edge),
+      instructionType:instruction,
+      instruction:{
+        enabled:instruction!=='none',
+        pages:instruction==='none'?0:(cfg.instruction_pages?.[instruction]||0)
+      },
+      embossCards,
+      fee_box,
+      fee_mold,
+      designBudgetUSD,
+      fx,
+      catalogPayload
+    };
+
+    const result=calcQuote(quoteState,cfg);
+    if(!result){
+      document.getElementById('pricePerDeck').textContent='—';
+      document.getElementById('totalEx').textContent='—';
+      document.getElementById('totalIncl').textContent='—';
+      document.getElementById('stickyPrice').textContent='—';
+      document.getElementById('howCalc').innerHTML='<span style="color:var(--warn)">Нет подходящей базы.</span>';
+      renderLogistics(null);
+      return;
+    }
+
+    document.getElementById('noteVat').textContent='Без НДС.';
+    document.getElementById('pricePerDeck').textContent=fmtRUB(result.rubPerDeck);
+    document.getElementById('totalEx').textContent=fmtRUB(result.rubTotal);
+    document.getElementById('totalIncl').textContent=fmtRUB(result.rubTotalIncl);
+    document.getElementById('stickyPrice').textContent=fmtRUB(result.rubPerDeck);
+    renderLogistics(result);
+
+    const sizeLabel=isCustom?(document.getElementById('sizeW').value+'×'+document.getElementById('sizeH').value):sizeStd;
+    const totalKgStr=(Number(result.weight.total_kg||0)).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const totalM3Str=(Number(result.weight.total_m3||0)).toLocaleString('ru-RU',{minimumFractionDigits:3,maximumFractionDigits:3});
+    const logisticLine=`Логистика: <b>${fmtRUB(result.logistics_rub)}</b> (по ${result.logistics_method||'kg_dim'}) | Вес партии: <b>${totalKgStr} кг</b> | Объём: <b>${totalM3Str} м³</b>`;
+    document.getElementById('howCalc').innerHTML=`Источник: <b>${result.source}</b>${result.source.startsWith('catalog')?'':' (база × опции × кривая + разовые)'}<br>
+      Формат: <b>${format.toUpperCase()}</b> | Размер: <b>${sizeLabel}</b><br>
       Материал: <b>${material==='paper'?'Бумага '+density:'Plastic'+(state.plasticThick?(' '+state.plasticThick):'')}</b>; Покрытие: <b>${state.coating||'—'}</b><br>
       Коробка: <b>${state.box||'—'}</b> ${yellow?'+ жёлтая коробка':''} ${foilBox?'+ фольга/тиснение (setup)':''} | Торец: <b>${state.edge||'—'}</b><br>
       Инструкция: <b>${state.instruction||'—'}</b>; Печать: <b>${(state.printing||'cmyk4').toUpperCase()}</b><br>
       Дизайнов: <b>${state.designs||document.getElementById('designs').value}</b> × Тираж/дизайн: <b>${state.perDesignQty||document.getElementById('perDesignQty').value}</b> = <b>${(totalQty).toLocaleString('ru-RU')}</b><br>
-      Разовые: ${isCustom?'штамп $'+cfg.fee_mold+'; ':''}${foilBox?'коробка setup $'+(totalQty<=1000?cfg.fee_box_combo:(+cfg.fee_box_emboss+ +cfg.fee_box_foil))+'; ':''}${state.embossCards?'эмбосс карты $'+cfg.fee_cards_emboss_perdeck+'/кол; ':''}${(state.needDesign==='yes' && +state.designBudget>0)?('дизайн $'+state.designBudget+';'):''}`;
+      Разовые: ${isCustom?'штамп $'+cfg.fee_mold+'; ':''}${foilBox?'коробка setup $'+(totalQty<=1000?cfg.fee_box_combo:(+cfg.fee_box_emboss+ +cfg.fee_box_foil))+'; ':''}${state.embossCards?'эмбосс карты $'+cfg.fee_cards_emboss_perdeck+'/кол; ':''}${(state.needDesign==='yes' && +state.designBudget>0)?('дизайн $'+state.designBudget+';'):''}<br>
+      ${logisticLine}`;
   }
 
   function buildSummary(){
@@ -648,6 +1134,11 @@ function enableDismiss(backdrop, closeSelectors){
       `Эмбоссинг на картах: ${document.getElementById('embossCards').checked?'да (+$0.92/кол)':'нет'}`,
       `Новый штамп/матрица: ${(chipGet(document.getElementById('deckType'))==='custom')?'да ($250, делится на тираж)':'нет'}`,
       `Комментарий: ${document.getElementById('comment').value||'—'}`,
+      `${document.getElementById('deckWeight').textContent||'Вес одной колоды: —'}`,
+      `${document.getElementById('deckVolume').textContent||'Объём одной колоды: —'}`,
+      `${document.getElementById('totalWeight').textContent||'Вес партии: —'}`,
+      `${document.getElementById('totalVolume').textContent||'Объём партии: —'}`,
+      `${document.getElementById('logisticsCost').textContent||'Логистика: —'}`,
       `Цена за 1 колоду (руб.): ${document.getElementById('pricePerDeck').textContent||'—'}`,
       `Итог без НДС (руб.): ${document.getElementById('totalEx').textContent||'—'}`,
       `Итог с учётом формы оплаты (руб.): ${document.getElementById('totalIncl').textContent||'—'} (${ document.getElementById('noteVat').textContent||''})`
