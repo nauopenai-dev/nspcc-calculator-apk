@@ -126,6 +126,37 @@ textarea{min-height:90px;resize:vertical}
 .lit-more-wrap { display:flex; justify-content:center; margin:16px 0 8px; }
 .lit-more { padding:.6rem 1rem; border-radius:10px; border:1px solid #cfe2e7; background:#f3f9fb; cursor:pointer; }
 .lit-empty { color:#7a868e; padding:16px; }
+
+/* Сетка превью */
+.ph-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+.ph-card { border:1px solid #e7ecef; border-radius:10px; background:#fff; overflow:hidden; display:flex; flex-direction:column; }
+.ph-thumb { aspect-ratio: 4/3; width:100%; object-fit:cover; display:block; transition: transform .2s ease; }
+.ph-card:hover .ph-thumb { transform: scale(1.02); }
+.ph-meta { padding:10px; display:flex; flex-direction:column; gap:6px; }
+.ph-title { font-weight:600; line-height:1.2; }
+.ph-desc { color:#5c6870; font-size:.95rem; line-height:1.35; }
+.ph-more-wrap { display:flex; justify-content:center; margin:16px 0 8px; }
+.ph-more { padding:.6rem 1rem; border-radius:10px; border:1px solid #cfe2e7; background:#f3f9fb; cursor:pointer; }
+
+/* Лайтбокс */
+.ph-lightbox { position:fixed; inset:0; z-index:1000; }
+.ph-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.7); opacity:0; transition:opacity .2s ease; }
+.ph-stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; outline:none; }
+.ph-stage img { max-width:90vw; max-height:80vh; transform-origin:center center; user-select:none; touch-action:none; cursor:grab; }
+.ph-stage img:active { cursor:grabbing; }
+.ph-toolbar {
+  position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+  display:flex; gap:8px; background:rgba(255,255,255,.9); border:1px solid #d7dee3; padding:6px; border-radius:10px;
+}
+.ph-toolbar button { border:1px solid #ced9de; background:#fff; padding:.4rem .6rem; border-radius:8px; cursor:pointer; }
+.ph-caption {
+  position:fixed; bottom:60px; left:50%; transform:translateX(-50%);
+  max-width:min(90vw,720px); text-align:center; color:#eef4f6; text-shadow:0 1px 2px rgba(0,0,0,.6);
+  font-size:.95rem; line-height:1.3; padding:0 .5rem;
+}
+.ph-lightbox.open .ph-backdrop { opacity:1; }
+
+@media (max-width:420px){ .ph-grid { grid-template-columns:repeat(2,1fr); } }
 </style>
 </head>
 <body>
@@ -488,6 +519,14 @@ textarea{min-height:90px;resize:vertical}
 
 </div>
 
+  <section id="view-photos" hidden>
+    <h2>Фото</h2>
+    <div id="phList" class="ph-grid"></div>
+    <div class="ph-more-wrap">
+      <button id="phMore" class="ph-more" type="button">Загрузить ещё</button>
+    </div>
+  </section>
+
   <section id="view-literature" hidden>
     <h2>Литература</h2>
     <div id="litList" class="lit-grid"></div>
@@ -495,6 +534,20 @@ textarea{min-height:90px;resize:vertical}
       <button id="litMore" class="lit-more" type="button">Загрузить ещё</button>
     </div>
   </section>
+</div>
+
+<div id="phLightbox" class="ph-lightbox" aria-hidden="true" hidden>
+  <div id="phLbBackdrop" class="ph-backdrop"></div>
+  <div class="ph-stage" role="dialog" aria-label="Просмотр фото" aria-modal="true" tabindex="-1">
+    <img id="phImg" alt="">
+    <div class="ph-toolbar">
+      <button id="phZoomOut" aria-label="Уменьшить">−</button>
+      <button id="phZoomIn" aria-label="Увеличить">+</button>
+      <button id="phReset"   aria-label="Сбросить">⤾</button>
+      <button id="phClose"   aria-label="Закрыть">×</button>
+    </div>
+    <div id="phCaption" class="ph-caption"></div>
+  </div>
 </div>
 
 <div id="menuOverlay" class="menu-overlay" hidden aria-hidden="true"></div>
@@ -1463,7 +1516,8 @@ document.getElementById('openWA').onclick = () =>
   function showByHash() {
     const hash = location.hash.replace('#', '');
     const isLit = hash === 'literature';
-    if (elCalc) elCalc.hidden = isLit;
+    const isPhotos = hash === 'photos';
+    if (elCalc) elCalc.hidden = isLit || isPhotos;
     elView.hidden = !isLit;
     if (isLit) {
       state.litPage = 1;
@@ -1471,6 +1525,183 @@ document.getElementById('openWA').onclick = () =>
     }
   }
 
+  window.addEventListener('hashchange', showByHash);
+  showByHash();
+})();
+</script>
+<script>
+(() => {
+  function shade(hex, pct) {
+    const m = hex.replace('#','');
+    const num = parseInt(m.length===3 ? m.split('').map(c=>c+c).join('') : m,16);
+    const r = (num>>16)&255, g=(num>>8)&255, b=num&255;
+    const f = (v) => Math.max(0, Math.min(255, Math.round(v + (pct/100)*255)));
+    return '#' + [f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+  }
+  function svgDataUri(label, w, h, bg, fg, fontSize) {
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="${bg}"/><stop offset="1" stop-color="${shade(bg, -12)}"/>
+        </linearGradient></defs>
+        <rect width="100%" height="100%" fill="url(#g)"/>
+        <g fill="${fg}" font-family="system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif" text-anchor="middle">
+          <text x="${w/2}" y="${h/2}" font-size="${fontSize}" font-weight="700" dominant-baseline="central">${label}</text>
+        </g>
+      </svg>`;
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  const PLACEHOLDERS = Array.from({length: 12}, (_, i) => {
+    const n = i+1;
+    return {
+      id: `p${n}`,
+      title: `Образец №${n}`,
+      summary: n%2 ? 'Демонстрационная фотография для теста сетки, лайтбокса и зума.'
+                   : 'Пример превью. Используется как заглушка до загрузки реальных фото.'
+    };
+  });
+  const PALETTES = [
+    { bg: '#E3F2FD', fg: '#0D47A1' },
+    { bg: '#E8F5E9', fg: '#1B5E20' },
+    { bg: '#FFF3E0', fg: '#E65100' },
+    { bg: '#F3E5F5', fg: '#4A148C' },
+    { bg: '#E0F7FA', fg: '#006064' },
+    { bg: '#FBE9E7', fg: '#BF360C' },
+  ];
+  const PH_DATA = PLACEHOLDERS.map((item, i) => {
+    const pal = PALETTES[i % PALETTES.length];
+    return {
+      ...item,
+      thumb: svgDataUri(item.title, 320, 240, pal.bg, pal.fg, 24),
+      full:  svgDataUri(item.title + ' (полная)', 1280, 960, pal.bg, pal.fg, 72)
+    };
+  });
+
+  const PAGE = 6;
+  const state = { phPage: 1, open: false, cur: null, scale: 1, tx: 0, ty: 0, dragging:false, sx:0, sy:0 };
+
+  const elView = document.getElementById('view-photos');
+  const elList = document.getElementById('phList');
+  const btnMore = document.getElementById('phMore');
+
+  if (!elView || !elList || !btnMore) return;
+
+  const lb = document.getElementById('phLightbox');
+  const stage = lb?.querySelector('.ph-stage');
+  const backdrop = document.getElementById('phLbBackdrop');
+  const img = document.getElementById('phImg');
+  const cap = document.getElementById('phCaption');
+  const btnIn = document.getElementById('phZoomIn');
+  const btnOut = document.getElementById('phZoomOut');
+  const btnReset = document.getElementById('phReset');
+  const btnClose = document.getElementById('phClose');
+
+  function truncate(s, n) {
+    if (!s) return ''; s = String(s);
+    return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+  }
+
+  function renderPage() {
+    const end = state.phPage * PAGE;
+    const cur = PH_DATA.slice(0, end);
+    elList.innerHTML = cur.map(it => `
+      <article class="ph-card">
+        <img class="ph-thumb" src="${it.thumb}" alt="${it.title}" loading="lazy" data-id="${it.id}">
+        <div class="ph-meta">
+          <div class="ph-title">${truncate(it.title, 25)}</div>
+          <div class="ph-desc">${truncate(it.summary, 100)}</div>
+        </div>
+      </article>
+    `).join('');
+    elList.querySelectorAll('.ph-thumb').forEach(node => {
+      node.addEventListener('click', () => {
+        const id = node.getAttribute('data-id');
+        const item = PH_DATA.find(x => x.id === id);
+        if (item) openLightbox(item);
+      });
+    });
+    btnMore.style.display = (PH_DATA.length > end) ? '' : 'none';
+  }
+
+  btnMore?.addEventListener('click', () => { state.phPage++; renderPage(); });
+
+  function openLightbox(item) {
+    state.open = true; state.cur = item; state.scale = 1; state.tx = 0; state.ty = 0;
+    img.src = item.full; img.alt = item.title;
+    cap.textContent = truncate(item.title + (item.summary ? ' — ' + item.summary : ''), 100);
+    lb.hidden = false; lb.setAttribute('aria-hidden','false'); lb.classList.add('open');
+    stage.focus();
+    applyTransform();
+    document.addEventListener('keydown', onKey);
+  }
+  function closeLightbox() {
+    state.open = false; lb.classList.remove('open');
+    lb.setAttribute('aria-hidden','true'); lb.hidden = true;
+    img.src = ''; document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e){ if (e.key === 'Escape') closeLightbox(); }
+  function applyTransform() { img.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`; }
+  function zoomAt(factor, cx, cy) {
+    const prev = state.scale;
+    const next = Math.min(6, Math.max(1, prev * factor));
+    if (next === prev) return;
+    const rect = img.getBoundingClientRect();
+    const ox = cx - (rect.left + rect.width / 2);
+    const oy = cy - (rect.top + rect.height / 2);
+    state.tx = (state.tx - ox) * (next/prev) + ox;
+    state.ty = (state.ty - oy) * (next/prev) + oy;
+    state.scale = next; applyTransform();
+  }
+
+  btnIn?.addEventListener('click', () => zoomAt(1.25, window.innerWidth/2, window.innerHeight/2));
+  btnOut?.addEventListener('click', () => zoomAt(0.8,  window.innerWidth/2, window.innerHeight/2));
+  btnReset?.addEventListener('click', () => { state.scale=1; state.tx=0; state.ty=0; applyTransform(); });
+  btnClose?.addEventListener('click', closeLightbox);
+  backdrop?.addEventListener('click', closeLightbox);
+
+  stage?.addEventListener('wheel', (e) => {
+    if (!state.open) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+    zoomAt(factor, e.clientX, e.clientY);
+  }, { passive:false });
+
+  stage?.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    const targetScale = state.scale < 2 ? 2 : 1;
+    const factor = targetScale / state.scale;
+    zoomAt(factor, e.clientX, e.clientY);
+  });
+
+  function onPointerDown(e){
+    if (!state.open) return;
+    state.dragging = true; state.sx = e.clientX; state.sy = e.clientY;
+    stage.setPointerCapture?.(e.pointerId || 1);
+  }
+  function onPointerMove(e){
+    if (!state.open || !state.dragging) return;
+    const dx = e.clientX - state.sx; const dy = e.clientY - state.sy;
+    state.sx = e.clientX; state.sy = e.clientY;
+    if (state.scale > 1) { state.tx += dx; state.ty += dy; applyTransform(); }
+  }
+  function onPointerUp(){ state.dragging = false; }
+
+  ['pointerdown','pointermove','pointerup','pointercancel','pointerleave'].forEach(type => {
+    stage?.addEventListener(type, (e) => {
+      if (type==='pointerdown') onPointerDown(e);
+      else if (type==='pointermove') onPointerMove(e);
+      else onPointerUp(e);
+    }, { passive:false });
+  });
+
+  function showByHash() {
+    const hash = location.hash.replace('#','');
+    const isPhotos = (hash === 'photos');
+    elView.hidden = !isPhotos;
+    if (isPhotos) { state.phPage = 1; renderPage(); }
+    if (!isPhotos && state.open) closeLightbox();
+  }
   window.addEventListener('hashchange', showByHash);
   showByHash();
 })();
