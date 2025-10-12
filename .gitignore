@@ -2,6 +2,11 @@
 local.properties
 .idea/
 *.iml
+.gradle/
+
+# каталоги сборки
+/build/
+/app/build/
 
 # бинарные артефакты/архивы
 *.apk
