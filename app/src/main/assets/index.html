@@ -126,6 +126,55 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
 .admin-head{position:sticky;top:max(0px,env(safe-area-inset-top));z-index:2;background:rgba(9,26,16,.92);backdrop-filter:saturate(120%) blur(6px);-webkit-backdrop-filter:saturate(120%) blur(6px);margin:0 -4px 12px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.10);border-radius:12px}
 .admin-textarea{width:100%;box-sizing:border-box}
 
+/* локальный скролл у каждого подраздела */
+#adminPanel [data-tab-panel="calculations"] .admin-subsection.admin-scrollbox{
+  max-height: clamp(240px, 55dvh, 420px);
+  overflow: auto;
+  padding: 10px;
+  margin: 8px 0;
+  border: 1px solid var(--b2);
+  border-radius: 12px;
+  background: rgba(9,26,16,.35);
+  -webkit-overflow-scrolling: touch;
+  contain: content;
+}
+
+/* если внутри широкая сетка — пусть растягивает только скролл-бокс */
+#adminPanel [data-tab-panel="calculations"] .admin-subsection .row{
+  min-width: 680px;
+}
+
+/* компактные шрифты/элементы */
+#adminPanel [data-tab-panel="calculations"] .admin-subsection{
+  --adm-fz: 13px;
+  --adm-fz-small: 11.5px;
+}
+#adminPanel [data-tab-panel="calculations"] .admin-subsection label{ font-size: var(--adm-fz); }
+#adminPanel [data-tab-panel="calculations"] .admin-subsection .small{ font-size: var(--adm-fz-small); }
+#adminPanel [data-tab-panel="calculations"] .admin-subsection input,
+#adminPanel [data-tab-panel="calculations"] .admin-subsection select,
+#adminPanel [data-tab-panel="calculations"] .admin-subsection textarea{
+  font-size: var(--adm-fz);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+#adminPanel [data-tab-panel="calculations"] .admin-subsection .chip{
+  padding: 6px 10px;
+  font-size: var(--adm-fz);
+}
+
+/* ещё компактнее на узких экранах */
+@media (max-width: 520px){
+  #adminPanel [data-tab-panel="calculations"] .admin-subsection{ --adm-fz: 12.5px; --adm-fz-small: 11px; }
+  #adminPanel [data-tab-panel="calculations"] .admin-subsection .row{ min-width: 600px; }
+}
+@media (max-width: 360px){
+  #adminPanel [data-tab-panel="calculations"] .admin-subsection{ --adm-fz: 12px; --adm-fz-small: 10.5px; }
+}
+
+/* страница в целом не должна иметь горизонтального скролла */
+html, body, .container{ overflow-x: hidden; }
+
 @media (max-width:520px){
   .card{padding:12px}
   .admin-head h2{font-size:18px}
@@ -2331,6 +2380,17 @@ document.getElementById('openWA').onclick = () =>
   }
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
+})();
+</script>
+
+<script>
+(() => {
+  const root = document.querySelector('#adminPanel [data-tab-panel="calculations"]');
+  if (!root) return;
+  [...root.children].forEach(el => {
+    if (el.classList.contains('admin-actions') || el.id === 'adminStatus') return;
+    el.classList.add('admin-subsection','admin-scrollbox');
+  });
 })();
 </script>
 
