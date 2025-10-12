@@ -110,6 +110,12 @@ header .logo.brand{flex:0 1 auto;min-width:0}
 }
 .menu-drawer.open { transform:translateX(0); }
 .menu-overlay.show { opacity:1; }
+.menu-title{
+  margin: 4px 0 10px;
+  font-weight: 800;
+  font-size: 16px;
+  color: #0a7280;
+}
 .menu-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
 .menu-link { display:block; padding:.6rem .75rem; border-radius:8px; text-decoration:none; color:#0a7280; }
 .menu-link:hover { background:#f3f9fb; }
@@ -2330,21 +2336,6 @@ document.getElementById('openWA').onclick = () =>
 
 <script>
 (() => {
-  const removed = new Set(['literature','photos','documents','contacts','admin']);
-  function fallback() {
-    const h = (location.hash || '').replace('#','');
-    if (removed.has(h)) {
-      try { if (typeof stepTo === 'function') stepTo(1); } catch (_) {}
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    }
-  }
-  window.addEventListener('hashchange', fallback);
-  fallback();
-})();
-</script>
-
-<script>
-(() => {
   const STORAGE_KEY = 'nspcc.menu.items';
   const DEFAULTS = [
     { title: 'Документы', hash: 'documents', visible: true, order: 0 },
@@ -2688,6 +2679,7 @@ document.getElementById('openWA').onclick = () =>
 
 <aside id="menuDrawer" class="menu-drawer" aria-hidden="true">
   <nav aria-label="Основное меню">
+    <h3 class="menu-title">Меню</h3>
     <ul id="menuList" class="menu-list"></ul>
     <button id="menuClose" class="menu-close" aria-label="Закрыть меню">×</button>
   </nav>
@@ -2755,6 +2747,21 @@ document.getElementById('openWA').onclick = () =>
     const link = event.target.closest('.menu-link');
     if (link) closeMenu();
   });
+
+  (function ensureMenu(){
+    const ul = document.getElementById('menuList');
+    if (!ul) return;
+    if (!ul.children.length) {
+      const items = [
+        { hash:'#documents',  label:'Документы' },
+        { hash:'#literature', label:'Литература' },
+        { hash:'#gallery',    label:'Галерея' },
+        { hash:'#contacts',   label:'Контакты' }
+      ];
+      ul.innerHTML = items.map(i => `<li><a class="menu-link" href="${i.hash}">${i.label}</a></li>`).join('');
+    }
+    ul.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', closeMenu));
+  })();
 
 })();
 </script>
