@@ -13,6 +13,7 @@ jobs:
     env:
       JAVA_TOOL_OPTIONS: "-Xmx2g -XX:+UseG1GC -Dfile.encoding=UTF-8"
       GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx2g"
+      FIREBASE_JSON_BASE64: ${{ secrets.FIREBASE_JSON_BASE64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -51,10 +52,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
 
       - name: Inject google-services.json (debug) if provided
-        if: ${{ secrets.FIREBASE_JSON_BASE64 != '' }}
+        if: ${{ env.FIREBASE_JSON_BASE64 != '' }}
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p app/src/debug
-          echo "${{ secrets.FIREBASE_JSON_BASE64 }}" | base64 -d > app/src/debug/google-services.json
+          printf "%s" "$FIREBASE_JSON_BASE64" | base64 -d > app/src/debug/google-services.json
 
       - name: Build Debug APK (with retry)
         shell: bash
