@@ -29,7 +29,7 @@ public class MainActivity extends AppCompatActivity {
         try {
             FirebaseApp.initializeApp(this);
         } catch (Exception ignored) {
-            // firebase config missing in CI
+            // Firebase config is missing in CI — допускаем работу без него
         }
 
         webView = new WebView(this);

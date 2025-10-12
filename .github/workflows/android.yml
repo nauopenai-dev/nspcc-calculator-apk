@@ -16,16 +16,23 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v3
 
+      # Создаём google-services.json только если секрет задан.
       - name: Inject google-services.json (debug)
-        if: ${{ secrets.FIREBASE_JSON_BASE64 != '' }}
+        env:
+          FIREBASE_JSON_BASE64: ${{ secrets.FIREBASE_JSON_BASE64 }}
         run: |
-          mkdir -p app/src/debug
-          echo "${{ secrets.FIREBASE_JSON_BASE64 }}" | base64 -d > app/src/debug/google-services.json
+          if [ -n "$FIREBASE_JSON_BASE64" ]; then
+            mkdir -p app/src/debug
+            echo "$FIREBASE_JSON_BASE64" | base64 -d > app/src/debug/google-services.json
+            echo "google-services.json created"
+          else
+            echo "FIREBASE_JSON_BASE64 not set; skipping Firebase config"
+          fi
 
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug
