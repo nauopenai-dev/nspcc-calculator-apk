@@ -31,13 +31,13 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew || true
 
-      - name: Generate Gradle Wrapper if missing
+      - name: Ensure Gradle Wrapper (generate if missing)
         run: |
-          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "Generating Gradle wrapper 8.7…"
-            curl -sL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
-            mkdir -p /tmp/gradle && unzip -q /tmp/gradle.zip -d /tmp/gradle
-            /tmp/gradle/gradle-8.7/bin/gradle wrapper --gradle-version 8.7
+          if [ ! -f "./gradlew" ]; then
+            echo "Gradle Wrapper missing — generating via system Gradle"
+            gradle --version
+            gradle wrapper --gradle-version 8.7
+            chmod +x ./gradlew
           fi
 
       - name: Write local.properties (SDK path)
