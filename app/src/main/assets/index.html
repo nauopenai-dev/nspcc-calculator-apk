@@ -58,6 +58,7 @@ textarea{min-height:90px;resize:vertical}
 .chip[data-selected="1"]{background:rgba(24,65,44,.78);border-color:var(--chipOnBr);box-shadow:0 0 0 1px rgba(230,194,102,.35) inset, 0 4px 10px rgba(0,0,0,.2)}
 .chip small{opacity:.75}.chip .hint{opacity:.75;margin-left:6px;color:#e7d3a3}
 .btn{border:none;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:700;cursor:pointer;background:linear-gradient(180deg,var(--acc),#e0c179);color:#072213;transition:.15s;box-shadow:0 6px 16px rgba(230,194,102,.18)}
+.btn.small{padding:8px 12px;font-size:14px;line-height:1.15}
 .btn.secondary{background:rgba(24,65,44,.86);color:#e7f2ee;border:1px solid rgba(230,194,102,.28)}
 .btn.ghost{background:transparent;color:#f0f7f2;border:1px dashed var(--b)}
 .btn:hover{filter:brightness(1.05)} .btn.secondary:hover{background:var(--btnHover)} .btn:disabled{opacity:.55;cursor:not-allowed} .btn.full{width:100%}
@@ -128,6 +129,7 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
     </div>
     <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto">
       <button id="menuBtn" class="burger" aria-label="Открыть меню" aria-haspopup="true" aria-expanded="false" aria-controls="menuDrawer">☰</button>
+      <button id="configBtn" class="btn ghost small" data-link>Расчёты</button>
       <label class="small">USD→RUB</label>
       <input id="fx" type="text" inputmode="decimal" placeholder="напр. 81,55" style="width:120px">
       <button id="fxRefresh" class="btn secondary" data-link>Обновить</button>
@@ -370,6 +372,243 @@ html.menu-locked, body.menu-locked { overflow:hidden; }
   </div>
 </div>
 
+<div id="calcConfigModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal config-modal" role="document">
+    <button class="x" id="calcConfigClose" aria-label="Закрыть">✕</button>
+    <h3>Настройка расчётов</h3>
+    <div id="calcConfigError" class="section-status error hidden"></div>
+    <div class="config-sections">
+      <section class="config-section" aria-labelledby="cfgMaterialsTitle">
+        <h4 id="cfgMaterialsTitle">Материалы</h4>
+        <h5>Бумага</h5>
+        <table id="calcPaperTable" class="config-table" aria-describedby="paperHint">
+          <thead>
+            <tr>
+              <th scope="col">Мин. г/м²</th>
+              <th scope="col">Макс. г/м²</th>
+              <th scope="col">Экв. плотность</th>
+              <th scope="col">Толщина, мм</th>
+              <th scope="col" class="config-actions" aria-label="Удалить"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button id="calcPaperAdd" class="config-add-row" type="button">+ Строка</button>
+        <div id="paperHint" class="config-hint">Диапазон плотности задаётся в граммах на квадратный метр. Эквивалентная плотность используется в расчётах веса карт.</div>
+        <h5>Пластик</h5>
+        <div class="config-inline">
+          <label for="plasticBaseMultiplier">Базовый множитель цены</label>
+          <div class="config-field"><input id="plasticBaseMultiplier" type="number" inputmode="decimal" step="0.01" min="0"></div>
+          <label for="plasticDefaultThickness">Толщина по умолчанию, мм</label>
+          <div class="config-field"><input id="plasticDefaultThickness" type="number" inputmode="decimal" step="0.01" min="0"></div>
+          <label for="plasticDensity">Плотность материала (г/см³)</label>
+          <div class="config-field"><input id="plasticDensity" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        </div>
+        <table id="calcPlasticTable" class="config-table" aria-describedby="plasticHint">
+          <thead>
+            <tr>
+              <th scope="col">Толщина, мм</th>
+              <th scope="col">Множитель к цене</th>
+              <th scope="col" class="config-actions" aria-label="Удалить"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button id="calcPlasticAdd" class="config-add-row" type="button">+ Строка</button>
+        <div id="plasticHint" class="config-hint">Для каждого варианта толщины укажите коэффициент изменения цены относительно базовой.</div>
+        <h5>Покрытия</h5>
+        <table id="calcCoatingTable" class="config-table" aria-describedby="coatingHint">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Название</th>
+              <th scope="col">Наценка, %</th>
+              <th scope="col" class="config-actions" aria-label="Удалить"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button id="calcCoatingAdd" class="config-add-row" type="button">+ Строка</button>
+        <div id="coatingHint" class="config-hint">ID покрытия должен совпадать со значением в форме расчёта (например, matte, gloss, linen).</div>
+      </section>
+
+      <section class="config-section" aria-labelledby="cfgDecksTitle">
+        <h4 id="cfgDecksTitle">Типы колод</h4>
+        <table id="calcDeckTable" class="config-table" aria-describedby="deckHint">
+          <thead>
+            <tr>
+              <th scope="col">Код</th>
+              <th scope="col">Название</th>
+              <th scope="col">Ширина, мм</th>
+              <th scope="col">Высота, мм</th>
+              <th scope="col">Карт по умолчанию</th>
+              <th scope="col">Вес / карта, г</th>
+              <th scope="col" class="config-actions" aria-label="Удалить"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button id="calcDeckAdd" class="config-add-row" type="button">+ Строка</button>
+        <div id="deckHint" class="config-hint">Вес одной карты используется для расчёта массы колоды. Если значение не задано, применяется расчёт по площади и плотности.</div>
+      </section>
+
+      <section class="config-section" aria-labelledby="cfgBoxesTitle">
+        <h4 id="cfgBoxesTitle">Коробки</h4>
+        <div class="config-hint">Для каждого типа задайте ID шаблона (используется во внутренних таблицах) и параметры по форматам.</div>
+        <div class="config-subsection" data-box="standard">
+          <h5>Стандартная</h5>
+          <div class="config-inline">
+            <label for="boxTypeId-standard">ID шаблона</label>
+            <div class="config-field"><input id="boxTypeId-standard" type="text"></div>
+          </div>
+          <table id="boxTable-standard" class="config-table">
+            <thead>
+              <tr>
+                <th scope="col">Формат</th>
+                <th scope="col">Вес, г</th>
+                <th scope="col">Ширина, мм</th>
+                <th scope="col">Длина, мм</th>
+                <th scope="col">Высота, мм</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button class="config-add-row" type="button" data-box-add="standard">+ Строка</button>
+        </div>
+        <div class="config-subsection" data-box="lidbase">
+          <h5>Крышка-дно</h5>
+          <div class="config-inline">
+            <label for="boxTypeId-lidbase">ID шаблона</label>
+            <div class="config-field"><input id="boxTypeId-lidbase" type="text"></div>
+          </div>
+          <table id="boxTable-lidbase" class="config-table">
+            <thead>
+              <tr>
+                <th scope="col">Формат</th>
+                <th scope="col">Вес, г</th>
+                <th scope="col">Ширина, мм</th>
+                <th scope="col">Длина, мм</th>
+                <th scope="col">Высота, мм</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button class="config-add-row" type="button" data-box-add="lidbase">+ Строка</button>
+        </div>
+        <div class="config-subsection" data-box="magnet">
+          <h5>Магнитная крышка</h5>
+          <div class="config-inline">
+            <label for="boxTypeId-magnet">ID шаблона</label>
+            <div class="config-field"><input id="boxTypeId-magnet" type="text"></div>
+          </div>
+          <table id="boxTable-magnet" class="config-table">
+            <thead>
+              <tr>
+                <th scope="col">Формат</th>
+                <th scope="col">Вес, г</th>
+                <th scope="col">Ширина, мм</th>
+                <th scope="col">Длина, мм</th>
+                <th scope="col">Высота, мм</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button class="config-add-row" type="button" data-box-add="magnet">+ Строка</button>
+        </div>
+        <div class="config-subsection" data-box="sliding">
+          <h5>Выдвижная</h5>
+          <div class="config-inline">
+            <label for="boxTypeId-sliding">ID шаблона</label>
+            <div class="config-field"><input id="boxTypeId-sliding" type="text"></div>
+          </div>
+          <table id="boxTable-sliding" class="config-table">
+            <thead>
+              <tr>
+                <th scope="col">Формат</th>
+                <th scope="col">Вес, г</th>
+                <th scope="col">Ширина, мм</th>
+                <th scope="col">Длина, мм</th>
+                <th scope="col">Высота, мм</th>
+                <th scope="col" class="config-actions" aria-label="Удалить"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <button class="config-add-row" type="button" data-box-add="sliding">+ Строка</button>
+        </div>
+      </section>
+
+      <section class="config-section" aria-labelledby="cfgExtraPackTitle">
+        <h4 id="cfgExtraPackTitle">Дополнительная упаковка</h4>
+        <div class="config-inline">
+          <label for="yellowWeight">Гофрокартон, +г к колоде</label>
+          <div class="config-field"><input id="yellowWeight" type="number" inputmode="decimal" step="1" min="0"></div>
+          <label for="yellowWidthAdd">Добавка по ширине, мм</label>
+          <div class="config-field"><input id="yellowWidthAdd" type="number" inputmode="decimal" step="0.5"></div>
+          <label for="yellowHeightAdd">Добавка по длине, мм</label>
+          <div class="config-field"><input id="yellowHeightAdd" type="number" inputmode="decimal" step="0.5"></div>
+          <label for="yellowDepthAdd">Добавка по высоте, мм</label>
+          <div class="config-field"><input id="yellowDepthAdd" type="number" inputmode="decimal" step="0.5"></div>
+        </div>
+        <div class="config-hint">Эти параметры добавляются к выбранному типу коробки, если включена опция «жёлтая коробка».</div>
+      </section>
+
+      <section class="config-section" aria-labelledby="cfgLogisticsTitle">
+        <h4 id="cfgLogisticsTitle">Логистика</h4>
+        <div class="config-inline">
+          <label>Размер транспортного короба, мм</label>
+          <div class="config-field"><input id="logCartonW" type="number" inputmode="decimal" step="1" placeholder="Ширина"></div>
+          <div class="config-field"><input id="logCartonL" type="number" inputmode="decimal" step="1" placeholder="Длина"></div>
+          <div class="config-field"><input id="logCartonH" type="number" inputmode="decimal" step="1" placeholder="Высота"></div>
+        </div>
+        <div class="config-inline">
+          <label>Укладка (по ширине × по длине × по высоте)</label>
+          <div class="config-field"><input id="logCartonAlong" type="number" inputmode="numeric" step="1" min="0" placeholder="По ширине"></div>
+          <div class="config-field"><input id="logCartonAcross" type="number" inputmode="numeric" step="1" min="0" placeholder="По длине"></div>
+          <div class="config-field"><input id="logCartonStack" type="number" inputmode="numeric" step="1" min="0" placeholder="По высоте"></div>
+        </div>
+        <div class="config-inline">
+          <label for="logCartonFill">Коэффициент заполнения</label>
+          <div class="config-field"><input id="logCartonFill" type="number" inputmode="decimal" step="0.01" min="0" max="1"></div>
+          <label for="logCartonTare">Вес пустого короба, г</label>
+          <div class="config-field"><input id="logCartonTare" type="number" inputmode="decimal" step="1" min="0"></div>
+          <label for="logPackagingBuffer">Доп. запас (%)</label>
+          <div class="config-field"><input id="logPackagingBuffer" type="number" inputmode="decimal" step="0.5" min="0"></div>
+        </div>
+        <div class="config-inline">
+          <label for="logVolumetricDivisor">Объёмный делитель</label>
+          <div class="config-field"><input id="logVolumetricDivisor" type="number" inputmode="decimal" step="1" min="1"></div>
+          <label for="logMode">Метод расчёта</label>
+          <div class="config-field">
+            <select id="logMode">
+              <option value="kg_dim">По весу / объёму</option>
+              <option value="by_m3_rate">По ставке за м³</option>
+            </select>
+          </div>
+          <label for="logRatePerM3">Ставка за м³</label>
+          <div class="config-field"><input id="logRatePerM3" type="number" inputmode="decimal" step="1" min="0"></div>
+        </div>
+        <div class="config-inline">
+          <label for="logRateBase">Базовая ставка, ₽</label>
+          <div class="config-field"><input id="logRateBase" type="number" inputmode="decimal" step="1" min="0"></div>
+          <label for="logRatePerKg">Ставка за кг, ₽</label>
+          <div class="config-field"><input id="logRatePerKg" type="number" inputmode="decimal" step="1" min="0"></div>
+          <label for="logRateMin">Минимальная стоимость, ₽</label>
+          <div class="config-field"><input id="logRateMin" type="number" inputmode="decimal" step="1" min="0"></div>
+        </div>
+        <div class="config-hint">Объёмный вес рассчитывается через делитель (например, 6000 для авиа). Итоговая стоимость = max(базовая + ставка × вес, минимум).</div>
+      </section>
+    </div>
+    <div class="actions">
+      <button id="calcConfigApply" class="btn" type="button">Применить</button>
+      <button id="calcConfigCancel" class="btn ghost" type="button">Отмена</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ==== фоновые масти ==== */
 (function suitsEffect(){
@@ -423,7 +662,11 @@ function enableDismiss(backdrop, closeSelectors){
         vs_15000:-25
       },
       prefer_catalog:true,
+      weight_reference_preset:'300-350',
       sizes_mm:{poker:[63,88], bridge:[57,89], tarot:[70,120], mak:[90,90], mini:[42,63]},
+      default_cards:{tarot:78,poker:54,bridge:54,mak:36,mini:50,custom:0},
+      per_card_weight_g:{tarot:2.77,poker:1.83,bridge:1.67,mak:2.67,mini:0.87},
+      labels:{tarot:'Таро',poker:'Покер',bridge:'Бридж',mak:'МАК',mini:'Мини',custom:'Нестандарт'},
       catalog:[
         {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'matte', box:'lidbase', edge:'none', instruction:'leaflet', printing:'cmyk4', yellow:false, tier:500,  price_usd:3.10},
         {format:'tarot', size:'70x120', cards:78, material:'paper', density:'300-350', coating:'gloss+linen', box:'lidbase', edge:'none', instruction:'book200', printing:'cmyk4', yellow:true,  tier:500,  price_usd:4.56},
@@ -453,7 +696,16 @@ function enableDismiss(backdrop, closeSelectors){
         base_multiplier:1.40,
         thickness_multipliers:{'0.28':1,'0.30':1.03,'0.32':1.06}
       },
-      coatings:{gloss_pct:2, linen_pct:-2},
+      coatings:{
+        gloss_pct:2,
+        linen_pct:-2,
+        matte_pct:0,
+        options:[
+          {id:'matte',label:'Матовый',price_pct:0},
+          {id:'gloss',label:'Глянцевый',price_pct:2},
+          {id:'linen',label:'Текстура',price_pct:-2}
+        ]
+      },
       edges:{
         price_pct:{gold:14,black:8,silver:10,metallic:14,iris:18},
         weight_multiplier:0.06
@@ -491,9 +743,16 @@ function enableDismiss(backdrop, closeSelectors){
     printing:{cmyk6_pct:10},
     logistics:{
       packaging_buffer:0.03,
+      volumetric_divisor:6000,
       volumetric_factor_kg_per_m3:167,
-      mode:'by_dim_factor',
-      rates:{rub_per_kg:107, rub_per_m3:null}
+      mode:'kg_dim',
+      carton:{
+        inner_mm:[0,0,0],
+        layout:{along:0,across:0,stack:0},
+        fill:0.97,
+        tare_g:0
+      },
+      rates:{base:0, per_kg:107, rub_per_kg:107, rub_per_m3:null, min:0}
     }
   };
   const $=id=>document.getElementById(id), qsa=(s,r=document)=>Array.from(r.querySelectorAll(s));
@@ -533,6 +792,7 @@ function enableDismiss(backdrop, closeSelectors){
   const APP_CONFIG_ROOT=ensureAppConfig();
   const refreshCurrentConfig=()=>{
     APP_CONFIG_ROOT.current=deepMerge(cloneDeep(APP_CONFIG_ROOT.defaults.calculator), APP_CONFIG_ROOT.overrides||{});
+    try{ syncDeckChips(APP_CONFIG_ROOT.current); }catch(e){ console.warn('syncDeckChips failed during refresh', e); }
     return APP_CONFIG_ROOT.current;
   };
   const getCfg=()=>cloneDeep(APP_CONFIG_ROOT.current||refreshCurrentConfig());
@@ -563,16 +823,60 @@ function enableDismiss(backdrop, closeSelectors){
   const chipSelect=(wrap,val)=>Array.from(wrap.querySelectorAll('.chip')).forEach(c=>c.dataset.selected=(c.dataset.val===val?'1':'0'));
   const chipGet=wrap=>{const on=Array.from(wrap.querySelectorAll('.chip')).find(c=>c.dataset.selected==='1');return on?on.dataset.val:''};
 
+  function syncDeckChips(cfg){
+    if(!cfg || !cfg.decks) return;
+    if(cfg.decks.sizes_mm){
+      Object.entries(cfg.decks.sizes_mm).forEach(([code,dims])=>{
+        const chip=document.querySelector(`#deckType .chip[data-val="${code}"]`);
+        if(chip && Array.isArray(dims)){
+          if(dims[0]!==undefined) chip.dataset.w=dims[0];
+          if(dims[1]!==undefined) chip.dataset.h=dims[1];
+          const small=chip.querySelector('small');
+          if(small && dims[0] && dims[1]) small.textContent=`(${Math.round(dims[0])}×${Math.round(dims[1])})`;
+        }
+      });
+    }
+    if(cfg.decks.labels){
+      Object.entries(cfg.decks.labels).forEach(([code,labelText])=>{
+        const chip=document.querySelector(`#deckType .chip[data-val="${code}"]`);
+        if(chip && typeof labelText==='string' && labelText.trim()){
+          const first=chip.childNodes[0];
+          if(first) first.textContent=labelText.trim()+' ';
+        }
+      });
+    }
+  }
+
   function applyPreset(fmt){
     ['materialChips','densityChips','coatingChips','boxChips','cardsChips','edgeChips','instrChips','printChips','designNeedChips','plasticChips'].forEach(id=>document.querySelectorAll('#'+id+' .chip').forEach(c=>c.dataset.selected='0'));
     document.getElementById('cardsOther').classList.add('hidden');
     chipSelect(document.getElementById('materialChips'),'paper'); chipSelect(document.getElementById('densityChips'),'300-350'); document.getElementById('paperZone').classList.remove('hidden'); document.getElementById('plasticZone').classList.add('hidden');
     chipSelect(document.getElementById('coatingChips'),'matte'); chipSelect(document.getElementById('printChips'),'cmyk4'); chipSelect(document.getElementById('instrChips'),'none'); chipSelect(document.getElementById('edgeChips'),'none');
-    if(fmt==='tarot'){chipSelect(document.getElementById('boxChips'),'lidbase'); chipSelect(document.getElementById('cardsChips'),'78');}
-    else if(fmt==='poker'){chipSelect(document.getElementById('boxChips'),'standard'); chipSelect(document.getElementById('cardsChips'),'54');}
-    else if(fmt==='bridge'){chipSelect(document.getElementById('boxChips'),'standard'); chipSelect(document.getElementById('cardsChips'),'54');}
-    else if(fmt==='mak'){chipSelect(document.getElementById('boxChips'),'lidbase'); chipSelect(document.getElementById('cardsChips'),'36');}
-    else if(fmt==='mini'){chipSelect(document.getElementById('boxChips'),'standard'); chipSelect(document.getElementById('cardsChips'),'50');}
+    const cfgCurrent=getCfg();
+    const defaultCards=cfgCurrent.decks?.default_cards?.[fmt];
+    const defaultBox=cfgCurrent.decks?.default_box?.[fmt];
+    const wrapCards=document.getElementById('cardsChips');
+    if(typeof defaultCards!=='undefined'){
+      const chip=wrapCards.querySelector(`.chip[data-val="${defaultCards}"]`);
+      if(chip){
+        chipSelect(wrapCards,String(defaultCards));
+        state.cards=String(defaultCards);
+        state.cardsOther='';
+        document.getElementById('cardsOther').classList.add('hidden');
+      } else {
+        chipSelect(wrapCards,'other');
+        document.getElementById('cardsOther').classList.remove('hidden');
+        document.getElementById('cardsOther').value=defaultCards;
+        state.cards='other';
+        state.cardsOther=defaultCards;
+      }
+    }
+    const boxChoice=defaultBox || (fmt==='tarot'?'lidbase':fmt==='poker'||fmt==='bridge'||fmt==='mini'?'standard':fmt==='mak'?'lidbase':undefined);
+    if(boxChoice){
+      const boxWrap=document.getElementById('boxChips');
+      const boxChip=boxWrap.querySelector(`.chip[data-val="${boxChoice}"]`);
+      if(boxChip){ chipSelect(boxWrap, boxChoice); state.box=boxChoice; }
+    }
   }
 
   document.querySelectorAll('#deckType .chip').forEach(ch=>ch.onclick=()=>{document.querySelectorAll('#deckType .chip').forEach(c=>c.dataset.selected='0'); ch.dataset.selected='1'; const val=ch.dataset.val; state.format=val; if(val==='custom'){document.getElementById('customSizeArea').classList.remove('hidden');}else{document.getElementById('customSizeArea').classList.add('hidden'); document.getElementById('sizeW').value=ch.dataset.w||''; document.getElementById('sizeH').value=ch.dataset.h||''; applyPreset(val);} save();});
@@ -728,8 +1032,27 @@ function enableDismiss(backdrop, closeSelectors){
   }
 
   function computeDeckWeightG(state,cfg){
-    const area=getCardAreaM2(state,cfg), gsm=getGsmEquivalent(state,cfg), gpc=getGramsPerCard(area,gsm);
-    const base_cards_g=gpc * (state.cardsPerDeck||0);
+    const cards=state.cardsPerDeck||0;
+    const override=cfg.decks?.per_card_weight_g?.[state.format];
+    let cardsWeight=0;
+    if(override){
+      cardsWeight=override * cards;
+      if(state.material?.type==='paper'){
+        const refPreset=cfg.decks?.weight_reference_preset || '300-350';
+        const refGsm=cfg.materials?.paper?.density_presets?.[refPreset] ?? cfg.materials?.paper?.density_presets?.['300-350'];
+        const currentGsm=getGsmEquivalent(state,cfg);
+        if(refGsm>0 && currentGsm>0){ cardsWeight*= (currentGsm/refGsm); }
+      } else if(state.material?.type==='plastic'){
+        const baseThick=cfg.materials?.plastic?.default_thickness_mm ?? 0.31;
+        const currentThick=state.material?.thickness_mm ?? baseThick;
+        if(baseThick>0 && currentThick>0){ cardsWeight*= (currentThick/baseThick); }
+      }
+    } else {
+      const area=getCardAreaM2(state,cfg);
+      const gsm=getGsmEquivalent(state,cfg);
+      const gpc=getGramsPerCard(area,gsm);
+      cardsWeight=gpc*cards;
+    }
     const boxData=cfg.boxes?.types?.[state.boxType];
     let box_g=0;
     if(boxData){
@@ -743,7 +1066,7 @@ function enableDismiss(backdrop, closeSelectors){
     const instrWeight=instrPages * (cfg.instructions?.weight_g_per_page||0);
     const gildMult=state.gilded_edges ? (1+(cfg.materials?.edges?.weight_multiplier||0)) : 1;
     const yellowAdd=state.yellow_box ? (cfg.boxes?.yellow?.add_weight_g||0) : 0;
-    const cards_g=base_cards_g * gildMult;
+    const cards_g=cardsWeight * gildMult;
     const total_g=Math.round(cards_g + (box_g||0) + instrWeight + yellowAdd);
     return {per_deck_g:Math.round(cards_g), with_pack_g:total_g};
   }
@@ -771,27 +1094,72 @@ function enableDismiss(backdrop, closeSelectors){
   function computeShipmentTotals(state,cfg){
     const deckW=computeDeckWeightG(state,cfg).with_pack_g;
     const outer=getPackedOuterMm(state,cfg);
-    const qty=state.qty||0;
-    const buffer=cfg.logistics?.packaging_buffer??0;
-    let total_weight_g=deckW * qty;
-    total_weight_g*= (1+buffer);
-    const total_weight_kg=Math.ceil(total_weight_g/100)/10;
+    const qty=Math.max(0,state.qty||0);
+    const log=cfg.logistics||{};
+    const carton=log.carton||{};
+    const buffer=log.packaging_buffer??0;
+    let total_weight_kg=(deckW*qty)/1000;
     const perDeck_m3=(outer[0]/1000)*(outer[1]/1000)*(outer[2]/1000);
     let total_volume_m3=perDeck_m3*qty;
-    total_volume_m3*= (1+buffer);
-    const dim_kg=total_volume_m3*(cfg.logistics?.volumetric_factor_kg_per_m3??0);
-    const mode=cfg.logistics?.mode||'by_dim_factor';
-    const billable_weight_kg=(mode==='by_m3_rate')? total_weight_kg : Math.max(total_weight_kg,dim_kg);
+    let cartonsUsed=0;
+    if(Array.isArray(carton.inner_mm) && carton.inner_mm.length===3 && carton.inner_mm.every(v=>Number(v)>0)){
+      const dims=carton.inner_mm;
+      const cartonVolume=(dims[0]/1000)*(dims[1]/1000)*(dims[2]/1000);
+      let capacity=0;
+      const layout=carton.layout||{};
+      if(layout.along>0 && layout.across>0 && layout.stack>0){
+        capacity=layout.along*layout.across*layout.stack;
+      } else if(perDeck_m3>0){
+        const fill=(carton.fill>0 && carton.fill<=1)?carton.fill:1;
+        const theoretical=Math.floor((cartonVolume*fill)/perDeck_m3);
+        if(theoretical>0) capacity=theoretical;
+      }
+      if(capacity>0){
+        cartonsUsed=Math.max(1, Math.ceil(qty/capacity));
+        total_volume_m3=cartonsUsed*cartonVolume;
+        const tare=carton.tare_g||0;
+        if(tare>0) total_weight_kg+= (tare*cartonsUsed)/1000;
+      }
+    }
+    if(cartonsUsed===0){
+      const fill=(carton.fill>0 && carton.fill<=1)?carton.fill:null;
+      if(fill && perDeck_m3>0){
+        total_volume_m3=(perDeck_m3/Math.max(fill,0.01))*qty;
+      }
+    }
+    if(buffer>0){
+      total_weight_kg*= (1+buffer);
+      total_volume_m3*= (1+buffer);
+    }
+    const divisor=log.volumetric_divisor;
+    let dim_kg=null;
+    if(log.mode==='by_m3_rate' && (log.rates?.rub_per_m3??0)>0){
+      dim_kg=null;
+    } else if(divisor>0){
+      dim_kg=(total_volume_m3*1e6)/divisor;
+    } else if(log.volumetric_factor_kg_per_m3>0){
+      dim_kg=total_volume_m3*(log.volumetric_factor_kg_per_m3);
+    }
+    const billable_weight_kg=(dim_kg!==null&&Number.isFinite(dim_kg))?Math.max(total_weight_kg,dim_kg):total_weight_kg;
     return {per_deck_m3:perDeck_m3,total_weight_kg,total_volume_m3,billable_weight_kg};
   }
 
   function computeLogisticsCostRub(state,cfg){
-    const t=computeShipmentTotals(state,cfg);
-    const rates=cfg.logistics?.rates||{};
-    if(cfg.logistics?.mode==='by_m3_rate' && rates.rub_per_m3){
-      return {logistics_rub:Math.round(t.total_volume_m3*(rates.rub_per_m3||0)), method:'m3'};
+    const totals=computeShipmentTotals(state,cfg);
+    const log=cfg.logistics||{};
+    const rates=log.rates||{};
+    if(log.mode==='by_m3_rate' && (rates.rub_per_m3??0)>0){
+      const base=rates.base ?? rates.base_rub ?? 0;
+      const min=rates.min ?? 0;
+      const cost=base + totals.total_volume_m3*(rates.rub_per_m3||0);
+      return {logistics_rub:Math.round(Math.max(cost,min)), method:'m3'};
     }
-    return {logistics_rub:Math.round(t.billable_weight_kg*(rates.rub_per_kg||0)), method:'kg_dim'};
+    const perKg=rates.per_kg ?? rates.rub_per_kg ?? 0;
+    const base=rates.base ?? rates.base_rub ?? 0;
+    const min=rates.min ?? 0;
+    let cost=base + perKg*(totals.billable_weight_kg||0);
+    if(cost<min) cost=min;
+    return {logistics_rub:Math.round(cost), method:'kg_dim'};
   }
 
   function calcQuote(state,cfg){
@@ -1177,6 +1545,7 @@ document.getElementById('openWA').onclick = () =>
 
   (function init(){
     document.getElementById('fx').value = state.fx = state.fx || '81,55';
+    syncDeckChips(getCfg());
     applyStateToUI();
     const param=new URL(location.href).searchParams.get('q'); if(param){ try{const obj=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(param))))); Object.assign(state,obj); applyStateToUI(); stepTo(6);}catch(e){} }
   })();
@@ -1185,6 +1554,475 @@ document.getElementById('openWA').onclick = () =>
   window.APP_CONFIG.defaults.decks = window.APP_CONFIG.defaults.decks || cloneDeep(DEFAULT_APP_CONFIG.decks);
   window.APP_CONFIG.defaults.boxes = window.APP_CONFIG.defaults.boxes || cloneDeep(DEFAULT_APP_CONFIG.boxes);
   window.APP_CONFIG.defaults.logistics = window.APP_CONFIG.defaults.logistics || cloneDeep(DEFAULT_APP_CONFIG.logistics);
+
+  const BOX_FORMS=[
+    {id:'standard',label:'Стандартная'},
+    {id:'lidbase',label:'Крышка-дно'},
+    {id:'magnet',label:'Магнитная'},
+    {id:'sliding',label:'Выдвижная'}
+  ];
+
+  function clearNode(node){while(node&&node.firstChild) node.removeChild(node.firstChild);}
+  function toNumber(val){if(val===undefined||val===null) return null; const num=parseFloat(String(val).replace(',', '.')); return Number.isFinite(num)?num:null;}
+  function toInt(val){if(val===undefined||val===null||val==='') return null; const num=parseInt(String(val).trim(),10); return Number.isFinite(num)?num:null;}
+  function clamp(val,min,max){if(val===null||val===undefined) return null; if(min!==undefined&&val<min) return min; if(max!==undefined&&val>max) return max; return val;}
+
+  const configModal=$('calcConfigModal');
+  if(configModal){
+    const configError=$('calcConfigError');
+    const paperTBody=$('calcPaperTable')?.querySelector('tbody');
+    const plasticTBody=$('calcPlasticTable')?.querySelector('tbody');
+    const coatingTBody=$('calcCoatingTable')?.querySelector('tbody');
+    const deckTBody=$('calcDeckTable')?.querySelector('tbody');
+    const boxBodies={};
+    BOX_FORMS.forEach(b=>{const tbl=$(`boxTable-${b.id}`); if(tbl) boxBodies[b.id]=tbl.querySelector('tbody');});
+
+    function createInput(type,{step,min,max,placeholder}={}){
+      const input=document.createElement('input');
+      input.type=type;
+      if(step!==undefined) input.step=String(step);
+      if(min!==undefined) input.min=String(min);
+      if(max!==undefined) input.max=String(max);
+      if(placeholder!==undefined) input.placeholder=placeholder;
+      return input;
+    }
+
+    function addPaperRow(data={}){
+      if(!paperTBody) return;
+      const tr=document.createElement('tr');
+      const minInput=createInput('number',{step:5,min:0});
+      const maxInput=createInput('number',{step:5,min:0});
+      const gsmInput=createInput('number',{step:5,min:0});
+      const thickInput=createInput('number',{step:0.01,min:0});
+      minInput.dataset.field='min';
+      maxInput.dataset.field='max';
+      gsmInput.dataset.field='gsm';
+      thickInput.dataset.field='thick';
+      if(data.min!==undefined) minInput.value=data.min;
+      if(data.max!==undefined) maxInput.value=data.max;
+      if(data.gsm!==undefined) gsmInput.value=data.gsm;
+      if(data.thickness!==undefined) thickInput.value=data.thickness;
+      const removeBtn=document.createElement('button');
+      removeBtn.type='button';
+      removeBtn.className='btn ghost small';
+      removeBtn.textContent='×';
+      removeBtn.style.padding='4px 8px';
+      removeBtn.onclick=()=>tr.remove();
+      [minInput,maxInput,gsmInput,thickInput].forEach(inp=>{const td=document.createElement('td'); td.appendChild(inp); tr.appendChild(td);});
+      const tdRemove=document.createElement('td'); tdRemove.className='config-actions'; tdRemove.appendChild(removeBtn); tr.appendChild(tdRemove);
+      paperTBody.appendChild(tr);
+    }
+
+    function renderPaper(cfg){
+      if(!paperTBody) return;
+      clearNode(paperTBody);
+      const density=cfg.materials?.paper?.density_presets||{};
+      const thickness=cfg.materials?.paper?.thickness_mm||{};
+      const keys=Object.keys(density);
+      if(keys.length){
+        keys.forEach(key=>{
+          const parts=key.split('-');
+          const min=toNumber(parts[0]);
+          const max=toNumber(parts[1]);
+          addPaperRow({min:(min!==null?min:''),max:(max!==null?max:''),gsm:density[key],thickness:thickness[key]});
+        });
+      } else {
+        addPaperRow({});
+      }
+    }
+
+    function collectPaper(next,errors){
+      if(!paperTBody) return;
+      const rows=[...paperTBody.querySelectorAll('tr')];
+      if(!rows.length){errors.push('Материалы → бумага: добавьте хотя бы одну строку.'); return;}
+      const density={}, thickness={};
+      let ok=true;
+      rows.forEach((row,i)=>{
+        const min=toNumber(row.querySelector('[data-field="min"]').value);
+        const max=toNumber(row.querySelector('[data-field="max"]').value);
+        const gsm=toNumber(row.querySelector('[data-field="gsm"]').value);
+        const thick=toNumber(row.querySelector('[data-field="thick"]').value);
+        if(min===null||max===null||gsm===null||thick===null){errors.push(`Материалы → бумага: заполните все поля (строка ${i+1}).`); ok=false; return;}
+        if(max<min){errors.push(`Материалы → бумага: максимум должен быть ≥ минимуму (строка ${i+1}).`); ok=false; return;}
+        const minNorm=Math.round(min*100)/100;
+        const maxNorm=Math.round(max*100)/100;
+        const key=`${minNorm}-${maxNorm}`;
+        if(density[key]!==undefined){errors.push(`Материалы → бумага: повторяющийся диапазон ${key}.`); ok=false; return;}
+        density[key]=gsm;
+        thickness[key]=thick;
+      });
+      if(!ok) return;
+      next.materials=next.materials||{};
+      next.materials.paper=next.materials.paper||{};
+      next.materials.paper.density_presets=density;
+      next.materials.paper.thickness_mm=thickness;
+    }
+
+    function addPlasticRow(data={}){
+      if(!plasticTBody) return;
+      const tr=document.createElement('tr');
+      const thickInput=createInput('number',{step:0.01,min:0});
+      thickInput.dataset.field='thickness';
+      const multInput=createInput('number',{step:0.01,min:0});
+      multInput.dataset.field='mult';
+      if(data.thickness!==undefined) thickInput.value=data.thickness;
+      if(data.multiplier!==undefined) multInput.value=data.multiplier;
+      const removeBtn=document.createElement('button');
+      removeBtn.type='button';
+      removeBtn.className='btn ghost small';
+      removeBtn.textContent='×';
+      removeBtn.style.padding='4px 8px';
+      removeBtn.onclick=()=>tr.remove();
+      [thickInput,multInput].forEach(inp=>{const td=document.createElement('td'); td.appendChild(inp); tr.appendChild(td);});
+      const tdRemove=document.createElement('td'); tdRemove.className='config-actions'; tdRemove.appendChild(removeBtn); tr.appendChild(tdRemove);
+      plasticTBody.appendChild(tr);
+    }
+
+    function renderPlastic(cfg){
+      if(!plasticTBody) return;
+      clearNode(plasticTBody);
+      const multipliers=cfg.materials?.plastic?.thickness_multipliers||{};
+      const entries=Object.keys(multipliers);
+      if(entries.length){
+        entries.forEach(key=>addPlasticRow({thickness:key,multiplier:multipliers[key]}));
+      } else {
+        addPlasticRow({});
+      }
+      $('plasticBaseMultiplier').value = cfg.materials?.plastic?.base_multiplier ?? '';
+      $('plasticDefaultThickness').value = cfg.materials?.plastic?.default_thickness_mm ?? '';
+      const density=cfg.materials?.plastic?.density?.pvc ?? cfg.materials?.plastic?.density?.default ?? '';
+      $('plasticDensity').value = density;
+    }
+
+    function collectPlastic(next,errors){
+      if(!plasticTBody) return;
+      const rows=[...plasticTBody.querySelectorAll('tr')];
+      const map={};
+      let ok=true;
+      rows.forEach((row,i)=>{
+        const thick=row.querySelector('[data-field="thickness"]').value.trim();
+        const mult=toNumber(row.querySelector('[data-field="mult"]').value);
+        if(!thick || mult===null){errors.push(`Материалы → пластик: заполните толщину и множитель (строка ${i+1}).`); ok=false; return;}
+        map[thick]=mult;
+      });
+      if(!ok) return;
+      const base=toNumber($('plasticBaseMultiplier').value);
+      const defThick=toNumber($('plasticDefaultThickness').value);
+      const densityVal=toNumber($('plasticDensity').value);
+      next.materials=next.materials||{};
+      next.materials.plastic=next.materials.plastic||{};
+      next.materials.plastic.thickness_multipliers=map;
+      if(base!==null) next.materials.plastic.base_multiplier=base;
+      if(defThick!==null) next.materials.plastic.default_thickness_mm=defThick;
+      if(densityVal!==null){
+        next.materials.plastic.density=next.materials.plastic.density||{};
+        next.materials.plastic.density.pvc=densityVal;
+      }
+    }
+
+    function addCoatingRow(data={}){
+      if(!coatingTBody) return;
+      const tr=document.createElement('tr');
+      const idInput=createInput('text'); idInput.dataset.field='id'; idInput.value=data.id||'';
+      const nameInput=createInput('text'); nameInput.dataset.field='name'; nameInput.value=data.name||'';
+      const pctInput=createInput('number',{step:0.5}); pctInput.dataset.field='pct'; if(data.pct!==undefined) pctInput.value=data.pct;
+      const removeBtn=document.createElement('button'); removeBtn.type='button'; removeBtn.className='btn ghost small'; removeBtn.textContent='×'; removeBtn.style.padding='4px 8px'; removeBtn.onclick=()=>tr.remove();
+      [idInput,nameInput,pctInput].forEach(inp=>{const td=document.createElement('td'); td.appendChild(inp); tr.appendChild(td);});
+      const tdRemove=document.createElement('td'); tdRemove.className='config-actions'; tdRemove.appendChild(removeBtn); tr.appendChild(tdRemove);
+      coatingTBody.appendChild(tr);
+    }
+
+    function renderCoatings(cfg){
+      if(!coatingTBody) return;
+      clearNode(coatingTBody);
+      const options=cfg.materials?.coatings?.options;
+      if(Array.isArray(options) && options.length){
+        options.forEach(opt=>addCoatingRow({id:opt.id,name:opt.label||opt.name||'',pct:opt.price_pct??opt.pct??0}));
+      } else {
+        addCoatingRow({id:'matte',name:'Матовый',pct:cfg.materials?.coatings?.matte_pct??0});
+        addCoatingRow({id:'gloss',name:'Глянцевый',pct:cfg.materials?.coatings?.gloss_pct??0});
+        addCoatingRow({id:'linen',name:'Текстура',pct:cfg.materials?.coatings?.linen_pct??0});
+      }
+    }
+
+    function collectCoatings(next,errors){
+      if(!coatingTBody) return;
+      const rows=[...coatingTBody.querySelectorAll('tr')];
+      if(!rows.length){errors.push('Материалы → покрытия: добавьте хотя бы одно покрытие.'); return;}
+      const options=[];
+      const ids=new Set();
+      let ok=true;
+      rows.forEach((row,i)=>{
+        const id=row.querySelector('[data-field="id"]').value.trim();
+        const name=row.querySelector('[data-field="name"]').value.trim();
+        const pct=toNumber(row.querySelector('[data-field="pct"]').value) ?? 0;
+        if(!id){errors.push(`Материалы → покрытия: укажите ID (строка ${i+1}).`); ok=false; return;}
+        if(ids.has(id)){errors.push(`Материалы → покрытия: повторяющийся ID «${id}».`); ok=false; return;}
+        ids.add(id);
+        options.push({id,label:name,price_pct:pct});
+      });
+      if(!ok) return;
+      next.materials=next.materials||{};
+      const coatings={...(next.materials.coatings||{})};
+      Object.keys(coatings).forEach(key=>{if(/_pct$/.test(key)) delete coatings[key];});
+      coatings.options=options;
+      options.forEach(opt=>{coatings[`${opt.id}_pct`]=opt.price_pct ?? 0;});
+      next.materials.coatings=coatings;
+    }
+
+    function addDeckRow(data={}){
+      if(!deckTBody) return;
+      const tr=document.createElement('tr');
+      const codeInput=createInput('text'); codeInput.dataset.field='code'; codeInput.value=data.code||'';
+      const nameInput=createInput('text'); nameInput.dataset.field='name'; nameInput.value=data.name||'';
+      const widthInput=createInput('number',{step:0.5,min:0}); widthInput.dataset.field='width'; if(data.width!==undefined) widthInput.value=data.width;
+      const heightInput=createInput('number',{step:0.5,min:0}); heightInput.dataset.field='height'; if(data.height!==undefined) heightInput.value=data.height;
+      const cardsInput=createInput('number',{step:1,min:0}); cardsInput.dataset.field='cards'; if(data.cards!==undefined) cardsInput.value=data.cards;
+      const weightInput=createInput('number',{step:0.01,min:0}); weightInput.dataset.field='weight'; if(data.weight!==undefined) weightInput.value=data.weight;
+      const removeBtn=document.createElement('button'); removeBtn.type='button'; removeBtn.className='btn ghost small'; removeBtn.textContent='×'; removeBtn.style.padding='4px 8px'; removeBtn.onclick=()=>tr.remove();
+      [codeInput,nameInput,widthInput,heightInput,cardsInput,weightInput].forEach(inp=>{const td=document.createElement('td'); td.appendChild(inp); tr.appendChild(td);});
+      const tdRemove=document.createElement('td'); tdRemove.className='config-actions'; tdRemove.appendChild(removeBtn); tr.appendChild(tdRemove);
+      deckTBody.appendChild(tr);
+    }
+
+    function renderDecks(cfg){
+      if(!deckTBody) return;
+      clearNode(deckTBody);
+      const sizes=cfg.decks?.sizes_mm||{};
+      const defaults=cfg.decks?.default_cards||{};
+      const weights=cfg.decks?.per_card_weight_g||{};
+      const labels=cfg.decks?.labels||{};
+      const keys=new Set([...Object.keys(sizes),...Object.keys(defaults),...Object.keys(weights)]);
+      ['poker','bridge','tarot','mak','mini','custom'].forEach(k=>keys.add(k));
+      keys.forEach(code=>{
+        const dims=sizes[code]||[];
+        addDeckRow({code,name:labels[code]||code,width:dims[0],height:dims[1],cards:defaults[code],weight:weights[code]});
+      });
+    }
+
+    function collectDecks(next,errors){
+      if(!deckTBody) return;
+      const rows=[...deckTBody.querySelectorAll('tr')];
+      if(!rows.length){errors.push('Типы колод: добавьте хотя бы одну запись.'); return;}
+      const sizes={}, defaults={}, weights={}, labels={};
+      const codes=new Set();
+      let ok=true;
+      rows.forEach((row,i)=>{
+        const code=row.querySelector('[data-field="code"]').value.trim();
+        const name=row.querySelector('[data-field="name"]').value.trim();
+        if(!code){errors.push(`Типы колод: укажите код (строка ${i+1}).`); ok=false; return;}
+        if(codes.has(code)){errors.push(`Типы колод: повторяющийся код «${code}».`); ok=false; return;}
+        codes.add(code);
+        const width=toNumber(row.querySelector('[data-field="width"]').value);
+        const height=toNumber(row.querySelector('[data-field="height"]').value);
+        const cards=toInt(row.querySelector('[data-field="cards"]').value);
+        const weight=toNumber(row.querySelector('[data-field="weight"]').value);
+        if(width!==null && height!==null && (width>0||height>0)) sizes[code]=[width||0,height||0];
+        if(cards!==null && cards>=0) defaults[code]=cards;
+        if(weight!==null && weight>0) weights[code]=weight;
+        if(name) labels[code]=name;
+      });
+      if(!ok) return;
+      next.decks=next.decks||{};
+      if(Object.keys(sizes).length) next.decks.sizes_mm=sizes; else delete next.decks.sizes_mm;
+      if(Object.keys(defaults).length) next.decks.default_cards=defaults; else delete next.decks.default_cards;
+      if(Object.keys(weights).length) next.decks.per_card_weight_g=weights; else delete next.decks.per_card_weight_g;
+      if(Object.keys(labels).length) next.decks.labels=labels; else delete next.decks.labels;
+    }
+
+    function addBoxRow(boxId,data={}){
+      const tbody=boxBodies[boxId];
+      if(!tbody) return;
+      const tr=document.createElement('tr');
+      const formatInput=createInput('text'); formatInput.dataset.field='format'; formatInput.value=data.format||'';
+      const weightInput=createInput('number',{step:1,min:0}); weightInput.dataset.field='weight'; if(data.weight!==undefined) weightInput.value=data.weight;
+      const widthInput=createInput('number',{step:0.5,min:0}); widthInput.dataset.field='width'; if(data.width!==undefined) widthInput.value=data.width;
+      const lengthInput=createInput('number',{step:0.5,min:0}); lengthInput.dataset.field='length'; if(data.length!==undefined) lengthInput.value=data.length;
+      const heightInput=createInput('number',{step:0.5,min:0}); heightInput.dataset.field='height'; if(data.height!==undefined) heightInput.value=data.height;
+      const removeBtn=document.createElement('button'); removeBtn.type='button'; removeBtn.className='btn ghost small'; removeBtn.textContent='×'; removeBtn.style.padding='4px 8px'; removeBtn.onclick=()=>tr.remove();
+      [formatInput,weightInput,widthInput,lengthInput,heightInput].forEach(inp=>{const td=document.createElement('td'); td.appendChild(inp); tr.appendChild(td);});
+      const tdRemove=document.createElement('td'); tdRemove.className='config-actions'; tdRemove.appendChild(removeBtn); tr.appendChild(tdRemove);
+      tbody.appendChild(tr);
+    }
+
+    function renderBoxes(cfg){
+      const boxes=cfg.boxes||{};
+      BOX_FORMS.forEach(item=>{
+        const tbody=boxBodies[item.id];
+        if(!tbody) return;
+        clearNode(tbody);
+        const actualId=boxes.map?.[item.id] || item.id;
+        const typeDef=boxes.types?.[actualId] || {add_weight_g:{}, outer_mm:{}};
+        const formats=new Set([...Object.keys(typeDef.add_weight_g||{}),...Object.keys(typeDef.outer_mm||{})]);
+        if(!formats.size){formats.add('poker');}
+        formats.forEach(fmt=>{
+          const dims=typeDef.outer_mm?.[fmt]||[];
+          addBoxRow(item.id,{format:fmt,weight:typeDef.add_weight_g?.[fmt],width:dims[0],length:dims[1],height:dims[2]});
+        });
+        const input=$(`boxTypeId-${item.id}`);
+        if(input) input.value=actualId;
+      });
+    }
+
+    function collectBoxes(next,errors){
+      next.boxes=next.boxes||{};
+      const newMap={...(next.boxes.map||{})};
+      const newTypes={...(next.boxes.types||{})};
+      let ok=true;
+      BOX_FORMS.forEach(item=>{
+        const tbody=boxBodies[item.id];
+        if(!tbody) return;
+        const typeInput=$(`boxTypeId-${item.id}`);
+        const typeId=(typeInput?.value.trim())||item.id;
+        newMap[item.id]=typeId;
+        const weightMap={}, outerMap={};
+        const rows=[...tbody.querySelectorAll('tr')];
+        rows.forEach((row,i)=>{
+          const format=row.querySelector('[data-field="format"]').value.trim();
+          const weight=toNumber(row.querySelector('[data-field="weight"]').value) ?? 0;
+          const width=toNumber(row.querySelector('[data-field="width"]').value) ?? 0;
+          const length=toNumber(row.querySelector('[data-field="length"]').value) ?? 0;
+          const height=toNumber(row.querySelector('[data-field="height"]').value) ?? 0;
+          if(!format){
+            errors.push(`Коробки → ${item.label}: укажите формат (строка ${i+1}).`);
+            ok=false;
+            return;
+          }
+          weightMap[format]=weight;
+          outerMap[format]=[width,length,height];
+        });
+        if(ok){
+          newTypes[typeId]=newTypes[typeId]||{};
+          newTypes[typeId].add_weight_g=weightMap;
+          newTypes[typeId].outer_mm=outerMap;
+        }
+      });
+      if(ok){
+        next.boxes.map=newMap;
+        next.boxes.types=newTypes;
+      }
+    }
+
+    function renderYellow(cfg){
+      const yellow=cfg.boxes?.yellow||{};
+      $('yellowWeight').value = yellow.add_weight_g ?? '';
+      const outer=Array.isArray(yellow.add_outer_mm)?yellow.add_outer_mm:[0,0,0];
+      $('yellowWidthAdd').value = outer[0]??'';
+      $('yellowHeightAdd').value = outer[1]??'';
+      $('yellowDepthAdd').value = outer[2]??'';
+    }
+
+    function collectYellow(next){
+      next.boxes=next.boxes||{};
+      next.boxes.yellow=next.boxes.yellow||{};
+      const addG=toNumber($('yellowWeight').value);
+      if(addG!==null) next.boxes.yellow.add_weight_g=addG;
+      const w=toNumber($('yellowWidthAdd').value)??0;
+      const h=toNumber($('yellowHeightAdd').value)??0;
+      const d=toNumber($('yellowDepthAdd').value)??0;
+      next.boxes.yellow.add_outer_mm=[w,h,d];
+    }
+
+    function renderLogistics(cfg){
+      const log=cfg.logistics||{};
+      const carton=log.carton||{};
+      const dims=Array.isArray(carton.inner_mm)?carton.inner_mm:[carton.width_mm,carton.length_mm,carton.height_mm];
+      $('logCartonW').value = (dims?.[0]>0)?dims[0]:'';
+      $('logCartonL').value = (dims?.[1]>0)?dims[1]:'';
+      $('logCartonH').value = (dims?.[2]>0)?dims[2]:'';
+      const layout=carton.layout||{};
+      $('logCartonAlong').value = layout.along ?? '';
+      $('logCartonAcross').value = layout.across ?? '';
+      $('logCartonStack').value = layout.stack ?? '';
+      $('logCartonFill').value = carton.fill ?? '';
+      $('logCartonTare').value = carton.tare_g ?? '';
+      $('logPackagingBuffer').value = log.packaging_buffer? Math.round(log.packaging_buffer*1000)/10 : '';
+      $('logVolumetricDivisor').value = log.volumetric_divisor ?? '';
+      $('logMode').value = log.mode || 'kg_dim';
+      $('logRatePerM3').value = log.rates?.rub_per_m3 ?? '';
+      $('logRateBase').value = log.rates?.base ?? log.rates?.base_rub ?? '';
+      $('logRatePerKg').value = log.rates?.per_kg ?? log.rates?.rub_per_kg ?? '';
+      $('logRateMin').value = log.rates?.min ?? '';
+    }
+
+    function collectLogistics(next){
+      next.logistics=next.logistics||{};
+      const dims=[toNumber($('logCartonW').value),toNumber($('logCartonL').value),toNumber($('logCartonH').value)];
+      const layout={along:toInt($('logCartonAlong').value)||0, across:toInt($('logCartonAcross').value)||0, stack:toInt($('logCartonStack').value)||0};
+      const fill=toNumber($('logCartonFill').value);
+      const tare=toNumber($('logCartonTare').value);
+      const bufferPct=toNumber($('logPackagingBuffer').value);
+      const divisor=toNumber($('logVolumetricDivisor').value);
+      const mode=$('logMode').value;
+      const ratePerM3=toNumber($('logRatePerM3').value);
+      const rateBase=toNumber($('logRateBase').value);
+      const ratePerKg=toNumber($('logRatePerKg').value);
+      const rateMin=toNumber($('logRateMin').value);
+      next.logistics.carton=next.logistics.carton||{};
+      if(!dims.every(v=>v===null)) next.logistics.carton.inner_mm=dims.map(v=>v??0);
+      next.logistics.carton.layout={along:layout.along||0,across:layout.across||0,stack:layout.stack||0};
+      next.logistics.carton.fill = (fill!==null)?clamp(fill,0,1):null;
+      next.logistics.carton.tare_g = tare!==null ? tare : 0;
+      next.logistics.packaging_buffer = bufferPct!==null ? Math.max(0,bufferPct/100) : 0;
+      if(divisor!==null) next.logistics.volumetric_divisor=Math.max(1,divisor);
+      next.logistics.mode=mode;
+      next.logistics.rates=next.logistics.rates||{};
+      next.logistics.rates.rub_per_m3 = ratePerM3 ?? null;
+      next.logistics.rates.base = rateBase ?? 0;
+      next.logistics.rates.base_rub = next.logistics.rates.base;
+      next.logistics.rates.per_kg = ratePerKg ?? 0;
+      next.logistics.rates.rub_per_kg = next.logistics.rates.per_kg;
+      next.logistics.rates.min = rateMin ?? 0;
+    }
+
+    function openConfig(){
+      const cfg=getCfg();
+      configError.classList.add('hidden');
+      renderPaper(cfg);
+      renderPlastic(cfg);
+      renderCoatings(cfg);
+      renderDecks(cfg);
+      renderBoxes(cfg);
+      renderYellow(cfg);
+      renderLogistics(cfg);
+      showModal(configModal);
+    }
+
+    function applyConfigModal(){
+      const cfg=getCfg();
+      const next=cloneDeep(cfg);
+      const errors=[];
+      collectPaper(next,errors);
+      collectPlastic(next,errors);
+      collectCoatings(next,errors);
+      collectDecks(next,errors);
+      collectBoxes(next,errors);
+      collectYellow(next);
+      collectLogistics(next);
+      if(errors.length){
+        if(configError){
+          configError.innerHTML='<b>Исправьте ошибки:</b><br>'+errors.map(e=>'• '+e).join('<br>');
+          configError.classList.remove('hidden');
+          configError.scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        return;
+      }
+      if(configError) configError.classList.add('hidden');
+      syncDeckChips(next);
+      applyConfig(next);
+      hideModal(configModal);
+    }
+
+    $('configBtn')?.addEventListener('click',openConfig);
+    $('calcPaperAdd')?.addEventListener('click',()=>addPaperRow({}));
+    $('calcPlasticAdd')?.addEventListener('click',()=>addPlasticRow({}));
+    $('calcCoatingAdd')?.addEventListener('click',()=>addCoatingRow({}));
+    $('calcDeckAdd')?.addEventListener('click',()=>addDeckRow({}));
+    document.querySelectorAll('[data-box-add]').forEach(btn=>btn.addEventListener('click',()=>addBoxRow(btn.dataset.boxAdd,{})));
+    $('calcConfigApply')?.addEventListener('click',applyConfigModal);
+    $('calcConfigCancel')?.addEventListener('click',()=>hideModal(configModal));
+    enableDismiss(configModal, ['#calcConfigClose','#calcConfigCancel']);
+  }
 
   enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeModalX']);
 })();
@@ -1298,5 +2136,3 @@ document.getElementById('openWA').onclick = () =>
 
 </body>
 </html>
-
-
