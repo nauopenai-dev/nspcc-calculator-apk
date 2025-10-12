@@ -216,30 +216,39 @@ html, body, .container{ overflow-x: hidden; }
   .admin-tab{font-size:12px}
 }
 
-.menu-editor-list{display:grid;gap:10px;margin:12px 0;}
-.menu-editor-item{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--b2);}
-.menu-editor-item.dragging{opacity:.6;}
-.menu-editor-handle{cursor:grab;font-size:18px;color:var(--muted);line-height:1;padding:4px 6px;user-select:none;}
-.menu-editor-field{flex:1 1 180px;min-width:0;}
-.menu-editor-label{font-size:12px;color:var(--muted);margin-bottom:4px;}
-.menu-editor-field input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--b);background:rgba(7,26,16,.6);color:#fff;font-size:14px;}
-.menu-editor-field input::placeholder{color:rgba(255,255,255,.35);}
-.menu-editor-visible{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);user-select:none;white-space:nowrap;}
-.menu-editor-visible input{width:auto;}
-.menu-editor-status{min-height:18px;display:inline-block;}
-.menu-editor-status.success{color:var(--ok);}
-.menu-editor-status.error{color:#fbd5c5;}
-.menu-editor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;}
-.menu-editor-add{margin-top:4px;}
 .config-publish{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .config-publish-status{font-size:13px;color:var(--muted);}
 .config-publish-status.success{color:var(--ok);}
 .config-publish-status.error{color:#fbd5c5;}
-@media(max-width:640px){
-  .menu-editor-item{flex-direction:column;align-items:stretch;}
-  .menu-editor-visible{justify-content:flex-start;}
-  .menu-editor-handle{align-self:flex-start;}
+
+/* панель админ-меню */
+.menu-admin-bar{
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;
 }
+.menu-admin-grid{
+  display:grid; gap:10px;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+}
+@media (max-width: 920px){ .menu-admin-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 520px){ .menu-admin-grid{ grid-template-columns: 1fr; } }
+
+.menu-card{
+  border:1px solid var(--b2); border-radius:12px; padding:10px;
+  background: rgba(9,26,16,.55);
+}
+.menu-card h4{ margin:0 0 6px; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.menu-card p{ margin:0 0 8px; font-size:12px; color:var(--muted); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.menu-card .thumb{ width:100%; aspect-ratio: 16/9; border-radius:10px; background:#0e2b1a; display:block; object-fit:cover; margin-bottom:8px; }
+.menu-card .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+@media (max-width:520px){
+  .menu-admin-bar label{ font-size:13px; }
+  .menu-admin-bar select{ font-size:14px; padding:10px 12px; border-radius:10px; }
+}
+
+/* модалки уже адаптивны в проекте;
+   добавим хелп для прогресса */
+#menuItemProgress{ min-height:18px; }
 
 </style>
 </head>
@@ -470,16 +479,61 @@ html, body, .container{ overflow-x: hidden; }
     <div class="nav"><button class="btn secondary" id="back5" data-link>Назад</button></div>
   </section>
 
-  <section class="card" id="menuEditorCard">
-    <h2>Редактор меню</h2>
-    <p class="small">Настройте порядок, названия и видимость пунктов бургер-меню. Значение «Якорь» совпадает с идентификатором секции (без знака #).</p>
-    <div id="menuEditorList" class="menu-editor-list" role="list"></div>
-    <button id="menuAddBtn" class="btn secondary small menu-editor-add" type="button">+ Пункт</button>
-    <div class="menu-editor-actions">
-      <button id="menuSaveBtn" class="btn" type="button">Сохранить</button>
-      <span id="menuSaveStatus" class="small menu-editor-status" role="status" aria-live="polite"></span>
-    </div>
+  <section class="card" id="documents" data-menu-section="documents">
+    <h2>Документы</h2>
+    <div class="menu-admin-grid" data-section-list aria-live="polite"></div>
+    <button class="btn secondary" type="button" data-section-more>Загрузить ещё</button>
   </section>
+
+  <section class="card" id="literature" data-menu-section="literature">
+    <h2>Литература</h2>
+    <div class="menu-admin-grid" data-section-list aria-live="polite"></div>
+    <button class="btn secondary" type="button" data-section-more>Загрузить ещё</button>
+  </section>
+
+  <section class="card" id="gallery" data-menu-section="gallery">
+    <h2>Галерея</h2>
+    <div class="menu-admin-grid" data-section-list aria-live="polite"></div>
+    <button class="btn secondary" type="button" data-section-more>Загрузить ещё</button>
+  </section>
+
+  <section class="card" id="contacts" data-menu-section="contacts">
+    <h2>Контакты</h2>
+    <div class="menu-admin-grid" data-section-list aria-live="polite"></div>
+    <button class="btn secondary" type="button" data-section-more>Загрузить ещё</button>
+  </section>
+
+  <div id="menuAdminModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <button class="x" data-close>✕</button>
+      <h3>Новый материал</h3>
+      <div class="row two">
+        <div><label>Заголовок *</label><input id="menuItemTitle" type="text" maxlength="25"></div>
+        <div><label>Описание</label><input id="menuItemDesc" type="text" maxlength="100"></div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Файл *</label>
+          <input id="menuItemFile" type="file" accept=".txt,.pdf,.doc,.docx,.png,.jpg,.jpeg">
+          <div id="menuItemProgress" class="small"></div>
+        </div>
+      </div>
+      <label class="small"><input id="menuItemOffline" type="checkbox"> Доступен офлайн</label>
+      <div class="actions" style="margin-top:10px">
+        <button id="menuItemSave" class="btn" type="button">Опубликовать</button>
+        <button class="btn ghost" type="button" data-close>Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdfViewerModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" style="width:min(100%,980px);height:min(88dvh,820px);display:flex;flex-direction:column">
+      <button class="x" data-close>✕</button>
+      <h3 id="pdfViewerTitle" class="small" style="margin-bottom:8px"></h3>
+      <iframe id="pdfViewerFrame" style="flex:1;border:0" title="PDF"></iframe>
+      <div class="small" id="pdfViewerHint"></div>
+    </div>
+  </div>
 
   <div class="sticky-bar">
     <div class="sticky-inner">
@@ -762,7 +816,20 @@ html, body, .container{ overflow-x: hidden; }
     </div>
 
     <div class="admin-tabpanel hidden" data-tab-panel="menu" role="tabpanel" aria-labelledby="tab-menu" aria-hidden="true">
-      <p class="small muted">Раздел «Меню». Здесь позже добавим редактор пунктов бургер-меню.</p>
+      <div class="menu-admin" data-menu-admin>
+        <div class="menu-admin-bar">
+          <label for="menuAdminSection">Раздел</label>
+          <select id="menuAdminSection">
+            <option value="documents">Документы</option>
+            <option value="literature">Литература</option>
+            <option value="gallery">Галерея</option>
+            <option value="contacts">Контакты</option>
+          </select>
+          <button id="menuAdminAdd" class="btn" type="button">+ Добавить материал</button>
+        </div>
+        <div id="menuAdminList" class="menu-admin-grid" aria-live="polite"></div>
+        <button id="menuAdminMore" class="btn secondary" type="button">Загрузить ещё</button>
+      </div>
     </div>
   </div>
 </div>
@@ -796,10 +863,16 @@ html, body, .container{ overflow-x: hidden; }
 /* ==== утилиты модалок ==== */
 function showModal(backdrop){ backdrop.style.display='flex'; backdrop.setAttribute('aria-hidden','false'); document.body.dataset.modalOpen='1'; }
 function hideModal(backdrop){ backdrop.style.display='none'; backdrop.setAttribute('aria-hidden','true'); if(document.querySelectorAll('.modal-backdrop[aria-hidden="false"]').length===0){ delete document.body.dataset.modalOpen; } }
-function enableDismiss(backdrop, closeSelectors){
-  backdrop.addEventListener('mousedown', e=>{ if(e.target===backdrop) hideModal(backdrop); });
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && backdrop.style.display!=='none') hideModal(backdrop); });
-  closeSelectors.forEach(sel=>backdrop.querySelector(sel)?.addEventListener('click', ()=>hideModal(backdrop)));
+function enableDismiss(backdrop, closeSelectors = [], options = {}){
+  if (!backdrop) return;
+  const { onHide } = options;
+  const close = () => {
+    hideModal(backdrop);
+    if (typeof onHide === 'function') onHide();
+  };
+  backdrop.addEventListener('mousedown', e=>{ if(e.target===backdrop) close(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && backdrop.style.display!=='none') close(); });
+  closeSelectors.forEach(sel=>backdrop.querySelectorAll(sel).forEach(btn=>btn.addEventListener('click', close)));
 }
 
 /* ==================== КАЛЬКУЛЯТОР ==================== */
@@ -2509,347 +2582,632 @@ document.getElementById('openWA').onclick = () =>
 </script>
 
 <script>
+const FIXED_SECTIONS = [
+  { id: 'documents', title: 'Документы' },
+  { id: 'literature', title: 'Литература' },
+  { id: 'gallery', title: 'Галерея' },
+  { id: 'contacts', title: 'Контакты' }
+];
+
 (() => {
-  const STORAGE_KEY = 'nspcc.menu.items';
-  const DEFAULTS = [
-    { title: 'Документы', hash: 'documents', visible: true, order: 0 },
-    { title: 'Литература', hash: 'literature', visible: true, order: 1 },
-    { title: 'Галерея', hash: 'gallery', visible: true, order: 2 },
-    { title: 'Контакты', hash: 'contacts', visible: true, order: 3 }
-  ];
+  const PAGE_SIZE = 6;
+  const ALLOWED_EXT = new Set(['txt','pdf','doc','docx','png','jpg','jpeg']);
+  const MIME_EXT_MAP = {
+    'application/pdf':'pdf',
+    'text/plain':'txt',
+    'application/msword':'doc',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx',
+    'image/png':'png',
+    'image/jpeg':'jpg'
+  };
 
-  const drawerList = document.getElementById('menuList');
-  const editorList = document.getElementById('menuEditorList');
-  const addBtn = document.getElementById('menuAddBtn');
-  const saveBtn = document.getElementById('menuSaveBtn');
-  const statusEl = document.getElementById('menuSaveStatus');
-
-  if (!drawerList && !editorList) return;
-
-  const existingIds = new Set();
-
-  function generateId(){
-    let id;
-    do {
-      id = 'menu-' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
-    } while(existingIds.has(id));
-    existingIds.add(id);
-    return id;
+  class StorageProvider {
+    async listSections(){ throw new Error('Not implemented'); }
+    async listItems(){ throw new Error('Not implemented'); }
+    async createItem(){ throw new Error('Not implemented'); }
+    async deleteItem(){ throw new Error('Not implemented'); }
+    async getDownloadUrl(){ throw new Error('Not implemented'); }
   }
 
-  function sanitizeHash(value){
-    return (value ?? '').toString().replace(/^#/, '').trim().replace(/\s+/g, '-');
-  }
-
-  function createItem(data = {}, fallbackOrder = 0){
-    let rawId = typeof data.id === 'string' ? data.id.trim() : '';
-    if (!rawId || existingIds.has(rawId)) {
-      rawId = generateId();
-    } else {
-      existingIds.add(rawId);
-    }
-    return {
-      id: rawId,
-      title: (data.title ?? '').toString().trim(),
-      hash: sanitizeHash(data.hash),
-      visible: data.visible !== false,
-      order: Number.isFinite(data.order) ? Number(data.order) : fallbackOrder
-    };
-  }
-
-  function loadItems(){
-    existingIds.clear();
-    let stored = null;
-    try {
-      if (typeof localStorage !== 'undefined') {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) stored = JSON.parse(raw);
-      }
-    } catch (err) {
-      console.warn('Menu storage parse error', err);
-      stored = null;
-    }
-    if (Array.isArray(stored) && stored.length) {
-      return stored.map((item, idx) => createItem(item, idx));
-    }
-    return DEFAULTS.map((item, idx) => createItem(item, idx));
-  }
-
-  let menuItems = loadItems();
-
-  function sortInPlace(){
-    menuItems.sort((a, b) => a.order - b.order);
-    menuItems.forEach((item, idx) => { item.order = idx; });
-  }
-
-  function visibleItems(){
-    return menuItems.filter(item => item.visible);
-  }
-
-  function clearStatus(){
-    if (!statusEl) return;
-    statusEl.textContent = '';
-    statusEl.classList.remove('error','success');
-  }
-
-  function showStatus(message, type){
-    if (!statusEl) return;
-    statusEl.textContent = message;
-    statusEl.classList.remove('error','success');
-    if (type) statusEl.classList.add(type);
-  }
-
-  function renderDrawer(){
-    if (!drawerList) return;
-    sortInPlace();
-    drawerList.innerHTML = '';
-    visibleItems().forEach(item => {
-      const li = document.createElement('li');
-      const link = document.createElement('a');
-      link.className = 'menu-link';
-      link.href = item.hash ? `#${item.hash}` : '#';
-      link.textContent = item.title || 'Без названия';
-      li.appendChild(link);
-      drawerList.appendChild(li);
-    });
-  }
-
-  function renderEditor(){
-    if (!editorList) return;
-    editorList.innerHTML = '';
-    sortInPlace();
-    if (!menuItems.length) {
-      const empty = document.createElement('p');
-      empty.className = 'small muted';
-      empty.textContent = 'Добавьте пункты меню.';
-      editorList.appendChild(empty);
-      return;
-    }
-    menuItems.forEach(item => {
-      const row = document.createElement('div');
-      row.className = 'menu-editor-item';
-      row.draggable = true;
-      row.dataset.id = item.id;
-      row.setAttribute('role','listitem');
-
-      const handle = document.createElement('span');
-      handle.className = 'menu-editor-handle';
-      handle.setAttribute('aria-hidden','true');
-      handle.title = 'Перетащите, чтобы изменить порядок';
-      handle.textContent = '☰';
-      row.appendChild(handle);
-
-      const titleField = document.createElement('div');
-      titleField.className = 'menu-editor-field';
-      const titleLabel = document.createElement('div');
-      titleLabel.className = 'menu-editor-label';
-      titleLabel.textContent = 'Название';
-      const titleInput = document.createElement('input');
-      titleInput.type = 'text';
-      titleInput.dataset.field = 'title';
-      titleInput.value = item.title;
-      titleInput.placeholder = 'Напр.: Документы';
-      titleInput.autocomplete = 'off';
-      titleField.append(titleLabel, titleInput);
-
-      const hashField = document.createElement('div');
-      hashField.className = 'menu-editor-field';
-      const hashLabel = document.createElement('div');
-      hashLabel.className = 'menu-editor-label';
-      hashLabel.textContent = 'Якорь (#)';
-      const hashInput = document.createElement('input');
-      hashInput.type = 'text';
-      hashInput.dataset.field = 'hash';
-      hashInput.value = item.hash;
-      hashInput.placeholder = 'Напр.: documents';
-      hashInput.autocomplete = 'off';
-      hashField.append(hashLabel, hashInput);
-
-      const visibleLabel = document.createElement('label');
-      visibleLabel.className = 'menu-editor-visible';
-      const visibleInput = document.createElement('input');
-      visibleInput.type = 'checkbox';
-      visibleInput.dataset.field = 'visible';
-      visibleInput.checked = !!item.visible;
-      visibleLabel.append(visibleInput, document.createTextNode('Виден'));
-
-      row.append(titleField, hashField, visibleLabel);
-      editorList.appendChild(row);
-    });
-  }
-
-  function updateOrdersFromDom(){
-    if (!editorList) return;
-    const rows = [...editorList.querySelectorAll('.menu-editor-item')];
-    rows.forEach((row, idx) => {
-      const item = menuItems.find(el => el.id === row.dataset.id);
-      if (item) item.order = idx;
-    });
-    sortInPlace();
-  }
-
-  function validateMenu(){
-    sortInPlace();
-    const errors = [];
-    const hashes = new Set();
-    menuItems.forEach((item, idx) => {
-      item.title = (item.title || '').trim();
-      item.hash = sanitizeHash(item.hash);
-      item.order = idx;
-      if (!item.title) {
-        errors.push(`Укажите название для пункта №${idx + 1}.`);
-      }
-      if (!item.hash) {
-        errors.push(`Укажите якорь для пункта «${item.title || `№${idx + 1}`}».`);
+  class LocalProvider extends StorageProvider {
+    constructor(){
+      super();
+      this.dbName = 'nspcc_menu_storage';
+      this.dbVersion = 1;
+      this.objectUrlCache = new Map();
+      this.memoryMode = (typeof indexedDB === 'undefined');
+      if (!this.memoryMode){
+        this.dbPromise = this.openDb();
       } else {
-        const key = item.hash.toLowerCase();
-        if (hashes.has(key)) {
-          errors.push(`Якорь «${item.hash}» повторяется.`);
-        }
-        hashes.add(key);
+        console.warn('IndexedDB недоступен, используется память. Данные не сохранятся между запусками.');
+        this.memItems = new Map();
+        this.memFiles = new Map();
       }
-    });
-    return errors;
+    }
+
+    openDb(){
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(this.dbName, this.dbVersion);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains('items')){
+            db.createObjectStore('items', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('files')){
+            db.createObjectStore('files');
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('IndexedDB error'));
+      });
+    }
+
+    async listSections(){
+      return FIXED_SECTIONS.map(section => ({ ...section }));
+    }
+
+    async listItems(sectionId, page = 1, pageSize = PAGE_SIZE){
+      if (!sectionId) return { items: [], hasMore: false };
+      const all = await this.getAllItems();
+      const filtered = all.filter(item => item.sectionId === sectionId)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const start = Math.max(0, (page - 1) * pageSize);
+      const slice = filtered.slice(start, start + pageSize).map(item => ({ ...item }));
+      const hasMore = filtered.length > start + slice.length;
+      return { items: slice, hasMore };
+    }
+
+    async createItem(sectionId, payload, file){
+      if (!sectionId) throw new Error('Раздел не задан.');
+      if (!file) throw new Error('Файл не выбран.');
+      const id = this.generateId();
+      const now = Date.now();
+      const detectedExt = this.detectExtension(file);
+      const record = {
+        id,
+        sectionId,
+        title: (payload?.title || '').trim(),
+        description: (payload?.description || '').trim(),
+        filename: file.name || (detectedExt ? `${id}.${detectedExt}` : id),
+        type: detectedExt,
+        mime: file.type || '',
+        size: file.size || 0,
+        offline: !!payload?.offline,
+        createdAt: now,
+        updatedAt: now
+      };
+      if (this.memoryMode){
+        this.memItems.set(id, { ...record });
+        this.memFiles.set(id, file);
+        return { ...record };
+      }
+      const db = await this.dbPromise;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(['items','files'], 'readwrite');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Ошибка записи в хранилище'));
+        tx.objectStore('items').put(record);
+        tx.objectStore('files').put(file, `file:${id}`);
+      });
+      return { ...record };
+    }
+
+    async deleteItem(item){
+      if (!item?.id) return;
+      if (this.memoryMode){
+        this.memItems.delete(item.id);
+        this.memFiles.delete(item.id);
+        this.revokeUrl(item.id);
+        return;
+      }
+      const db = await this.dbPromise;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(['items','files'], 'readwrite');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Ошибка удаления'));
+        tx.objectStore('items').delete(item.id);
+        tx.objectStore('files').delete(`file:${item.id}`);
+      });
+      this.revokeUrl(item.id);
+    }
+
+    async getDownloadUrl(item){
+      if (!item?.id) return null;
+      if (this.objectUrlCache.has(item.id)){
+        const cached = this.objectUrlCache.get(item.id);
+        return { url: cached, revoke: () => this.revokeUrl(item.id) };
+      }
+      const blob = await this.getFileBlob(item.id);
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      this.objectUrlCache.set(item.id, url);
+      return { url, revoke: () => this.revokeUrl(item.id) };
+    }
+
+    async getAllItems(){
+      if (this.memoryMode){
+        return [...this.memItems.values()].map(item => ({ ...item }));
+      }
+      const db = await this.dbPromise;
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('items', 'readonly');
+        const store = tx.objectStore('items');
+        const items = [];
+        const request = store.openCursor();
+        request.onsuccess = (event) => {
+          const cursor = event.target.result;
+          if (cursor){
+            items.push(cursor.value);
+            cursor.continue();
+          } else {
+            resolve(items);
+          }
+        };
+        request.onerror = () => reject(request.error || new Error('Ошибка чтения'));
+      });
+    }
+
+    async getFileBlob(id){
+      if (this.memoryMode){
+        return this.memFiles.get(id) || null;
+      }
+      const db = await this.dbPromise;
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('files', 'readonly');
+        const request = tx.objectStore('files').get(`file:${id}`);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('Не удалось получить файл'));
+      });
+    }
+
+    revokeUrl(id){
+      const url = this.objectUrlCache.get(id);
+      if (url){
+        URL.revokeObjectURL(url);
+        this.objectUrlCache.delete(id);
+      }
+    }
+
+    detectExtension(file){
+      const ext = resolveExtension(file);
+      if (ext) return ext;
+      if (file?.type && MIME_EXT_MAP[file.type]) return MIME_EXT_MAP[file.type];
+      return 'file';
+    }
+
+    generateId(){
+      if (typeof crypto?.randomUUID === 'function'){
+        return crypto.randomUUID();
+      }
+      return 'item-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
   }
 
-  renderDrawer();
-  renderEditor();
-
-  if (editorList){
-    editorList.addEventListener('input', (event) => {
-      const field = event.target.dataset.field;
-      if (!field) return;
-      const row = event.target.closest('.menu-editor-item');
-      if (!row) return;
-      const item = menuItems.find(el => el.id === row.dataset.id);
-      if (!item) return;
-      if (field === 'title') {
-        item.title = event.target.value;
-      } else if (field === 'hash') {
-        item.hash = event.target.value;
-      }
-      clearStatus();
-    });
-
-    editorList.addEventListener('change', (event) => {
-      const field = event.target.dataset.field;
-      if (field !== 'visible') return;
-      const row = event.target.closest('.menu-editor-item');
-      if (!row) return;
-      const item = menuItems.find(el => el.id === row.dataset.id);
-      if (!item) return;
-      item.visible = !!event.target.checked;
-      clearStatus();
-    });
-
-    editorList.addEventListener('blur', (event) => {
-      const field = event.target.dataset.field;
-      if (!field) return;
-      const row = event.target.closest('.menu-editor-item');
-      if (!row) return;
-      const item = menuItems.find(el => el.id === row.dataset.id);
-      if (!item) return;
-      if (field === 'title') {
-        const trimmed = event.target.value.trim();
-        item.title = trimmed;
-        event.target.value = trimmed;
-      }
-      if (field === 'hash') {
-        const sanitized = sanitizeHash(event.target.value);
-        item.hash = sanitized;
-        event.target.value = sanitized;
-      }
-    }, true);
-
-    let dragActive = null;
-
-    editorList.addEventListener('dragstart', (event) => {
-      const row = event.target.closest('.menu-editor-item');
-      if (!row) return;
-      dragActive = row;
-      row.classList.add('dragging');
-      event.dataTransfer?.setData('text/plain', row.dataset.id || '');
-      event.dataTransfer?.setDragImage(row, 20, 20);
-      event.dataTransfer?.effectAllowed = 'move';
-    });
-
-    editorList.addEventListener('dragover', (event) => {
-      if (!dragActive) return;
-      event.preventDefault();
-      const after = getDragAfterElement(editorList, event.clientY);
-      if (!after) {
-        editorList.appendChild(dragActive);
-      } else if (after !== dragActive) {
-        editorList.insertBefore(dragActive, after);
-      }
-    });
-
-    editorList.addEventListener('drop', (event) => {
-      if (dragActive) event.preventDefault();
-    });
-
-    editorList.addEventListener('dragend', () => {
-      if (dragActive) {
-        dragActive.classList.remove('dragging');
-        dragActive = null;
-        updateOrdersFromDom();
-        clearStatus();
-      }
-    });
+  class FirebaseProvider extends StorageProvider {
+    async listSections(){ return FIXED_SECTIONS.map(section => ({ ...section })); }
+    async listItems(){ throw new Error('Not configured'); }
+    async createItem(){ throw new Error('Not configured'); }
+    async deleteItem(){ throw new Error('Not configured'); }
+    async getDownloadUrl(){ throw new Error('Not configured'); }
   }
 
-  function getDragAfterElement(container, y){
-    const items = [...container.querySelectorAll('.menu-editor-item:not(.dragging)')];
-    return items.reduce((closest, child) => {
-      const box = child.getBoundingClientRect();
-      const offset = y - box.top - box.height / 2;
-      if (offset < 0 && offset > closest.offset) {
-        return { offset, element: child };
+  function createProvider(){
+    try {
+      if (window.APP_CONFIG?.integrations?.firebase?.enabled){
+        return new FirebaseProvider();
       }
-      return closest;
-    }, { offset: Number.NEGATIVE_INFINITY, element: null }).element;
+    } catch (err){
+      console.warn('APP_CONFIG check failed', err);
+    }
+    return new LocalProvider();
   }
 
-  addBtn?.addEventListener('click', () => {
-    const newItem = createItem({ title: 'Новый пункт', hash: '', visible: true, order: menuItems.length }, menuItems.length);
-    menuItems.push(newItem);
-    sortInPlace();
-    renderEditor();
-    clearStatus();
-    const lastTitle = editorList?.querySelector('.menu-editor-item:last-of-type input[data-field="title"]');
-    lastTitle?.focus();
-    lastTitle?.select();
+  const storage = createProvider();
+  window.NSPCC_MENU_STORAGE = storage;
+  window.NSPCC_FIXED_SECTIONS = FIXED_SECTIONS;
+
+  const itemsCache = new Map();
+
+  const adminSelect = document.getElementById('menuAdminSection');
+  const adminList = document.getElementById('menuAdminList');
+  const adminMore = document.getElementById('menuAdminMore');
+  const adminAddBtn = document.getElementById('menuAdminAdd');
+  const adminModal = document.getElementById('menuAdminModal');
+  const adminTitleInput = document.getElementById('menuItemTitle');
+  const adminDescInput = document.getElementById('menuItemDesc');
+  const adminFileInput = document.getElementById('menuItemFile');
+  const adminOfflineCheckbox = document.getElementById('menuItemOffline');
+  const adminProgress = document.getElementById('menuItemProgress');
+  const adminSaveBtn = document.getElementById('menuItemSave');
+  const adminWrap = document.querySelector('[data-menu-admin]');
+
+  const pdfModal = document.getElementById('pdfViewerModal');
+  const pdfFrame = document.getElementById('pdfViewerFrame');
+  const pdfTitle = document.getElementById('pdfViewerTitle');
+  const pdfHint = document.getElementById('pdfViewerHint');
+
+  let pdfCleanup = null;
+
+  const adminState = {
+    section: adminSelect?.value || FIXED_SECTIONS[0]?.id || 'documents',
+    currentPage: 0,
+    loading: false,
+    hasMore: false
+  };
+
+  const publicSections = new Map();
+
+  document.querySelectorAll('[data-menu-section]').forEach(sectionEl => {
+    const sectionId = sectionEl.dataset.menuSection;
+    if (!sectionId) return;
+    const listEl = sectionEl.querySelector('[data-section-list]');
+    const moreBtn = sectionEl.querySelector('[data-section-more]');
+    if (!listEl || !moreBtn) return;
+    const state = { currentPage: 0, loading: false, hasMore: false };
+    publicSections.set(sectionId, { root: sectionEl, list: listEl, moreBtn, state });
+    moreBtn.addEventListener('click', () => loadPublicSection(sectionId));
+    listEl.addEventListener('click', (event) => handleCardAction(event, { sectionId, admin: false }));
   });
 
-  saveBtn?.addEventListener('click', () => {
-    if (editorList) updateOrdersFromDom();
-    const errors = validateMenu();
-    if (errors.length) {
-      showStatus(errors[0], 'error');
+  if (adminList){
+    adminList.addEventListener('click', (event) => handleCardAction(event, { sectionId: adminState.section, admin: true }));
+  }
+
+  adminSelect?.addEventListener('change', () => {
+    adminState.section = adminSelect.value;
+    adminState.currentPage = 0;
+    adminState.hasMore = false;
+    loadAdminSection(true);
+  });
+
+  adminMore?.addEventListener('click', () => loadAdminSection());
+
+  adminAddBtn?.addEventListener('click', () => {
+    resetAdminForm();
+    showModal(adminModal);
+  });
+
+  adminSaveBtn?.addEventListener('click', async () => {
+    if (adminState.loading) return;
+    const title = (adminTitleInput.value || '').trim();
+    const description = (adminDescInput.value || '').trim();
+    const file = adminFileInput.files?.[0];
+    const ext = file ? resolveExtension(file) : '';
+
+    if (!title){
+      adminProgress.textContent = 'Укажите заголовок (до 25 символов).';
+      adminTitleInput.focus();
       return;
     }
+    if (title.length > 25){
+      adminProgress.textContent = 'Заголовок слишком длинный.';
+      adminTitleInput.focus();
+      return;
+    }
+    if (description.length > 100){
+      adminProgress.textContent = 'Описание не должно превышать 100 символов.';
+      adminDescInput.focus();
+      return;
+    }
+    if (!file){
+      adminProgress.textContent = 'Выберите файл.';
+      adminFileInput.focus();
+      return;
+    }
+    if (!ALLOWED_EXT.has(ext)){
+      adminProgress.textContent = 'Тип файла не поддерживается.';
+      adminFileInput.value = '';
+      return;
+    }
+
+    adminProgress.textContent = '';
+    adminSaveBtn.disabled = true;
+    let progressTimer = null;
+    if (storage instanceof LocalProvider){
+      let val = 0;
+      progressTimer = setInterval(() => {
+        if (val < 90){
+          val = Math.min(90, val + Math.random() * 18 + 4);
+          adminProgress.textContent = `Загрузка... ${Math.round(val)}%`;
+        }
+      }, 160);
+    }
     try {
-      if (typeof localStorage === 'undefined') throw new Error('Storage unavailable');
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(menuItems));
-      showStatus('Сохранено', 'success');
-      renderDrawer();
-      renderEditor();
-    } catch (err) {
-      console.warn('Menu save error', err);
-      showStatus('Не удалось сохранить изменения', 'error');
+      const saved = await storage.createItem(adminState.section, { title, description, offline: adminOfflineCheckbox.checked }, file);
+      itemsCache.set(saved.id, saved);
+      if (progressTimer){
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+      adminProgress.textContent = 'Загрузка... 100%';
+      setTimeout(() => { adminProgress.textContent = ''; }, 600);
+      hideModal(adminModal);
+      resetAdminForm();
+      refreshSection(adminState.section);
+    } catch (err){
+      if (progressTimer){
+        clearInterval(progressTimer);
+      }
+      console.warn('Failed to create item', err);
+      adminProgress.textContent = err?.message || 'Не удалось сохранить материал.';
+    } finally {
+      adminSaveBtn.disabled = false;
     }
   });
 
-  window.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_KEY) return;
-    menuItems = loadItems();
-    sortInPlace();
-    renderDrawer();
-    renderEditor();
-    clearStatus();
-  });
+  function resetAdminForm(){
+    if (!adminTitleInput) return;
+    adminTitleInput.value = '';
+    adminDescInput.value = '';
+    if (adminFileInput) adminFileInput.value = '';
+    if (adminOfflineCheckbox) adminOfflineCheckbox.checked = false;
+    if (adminProgress) adminProgress.textContent = '';
+  }
+
+  async function loadAdminSection(reset = false){
+    if (!adminList || adminState.loading) return;
+    const sectionId = adminState.section;
+    const nextPage = reset ? 1 : adminState.currentPage + 1;
+    adminState.loading = true;
+    adminMore?.setAttribute('disabled', 'disabled');
+    if (reset){
+      adminList.innerHTML = '<p class="small muted">Загрузка...</p>';
+      adminState.currentPage = 0;
+      adminState.hasMore = false;
+    }
+    try {
+      const { items, hasMore } = await storage.listItems(sectionId, nextPage, PAGE_SIZE);
+      if (reset){
+        adminList.innerHTML = '';
+      }
+      if (!items.length && nextPage === 1){
+        adminList.innerHTML = '<p class="small muted">Материалов пока нет.</p>';
+      } else {
+        items.forEach(item => {
+          itemsCache.set(item.id, item);
+          adminList.appendChild(buildMenuCard(item, { admin: true }));
+        });
+      }
+      adminState.currentPage = nextPage;
+      adminState.hasMore = hasMore;
+      if (hasMore){
+        adminMore?.classList.remove('hidden');
+      } else {
+        adminMore?.classList.add('hidden');
+      }
+    } catch (err){
+      console.warn('Не удалось загрузить материалы раздела', err);
+      if (reset){
+        adminList.innerHTML = '<p class="small" style="color:#fbd5c5">Ошибка загрузки. Попробуйте позже.</p>';
+      }
+      adminMore?.classList.add('hidden');
+    } finally {
+      adminState.loading = false;
+      adminMore?.removeAttribute('disabled');
+    }
+  }
+
+  async function loadPublicSection(sectionId, reset = false){
+    const section = publicSections.get(sectionId);
+    if (!section || section.state.loading) return;
+    const nextPage = reset ? 1 : section.state.currentPage + 1;
+    section.state.loading = true;
+    section.moreBtn.setAttribute('disabled', 'disabled');
+    if (reset){
+      section.list.innerHTML = '<p class="small muted">Загрузка...</p>';
+      section.state.currentPage = 0;
+      section.state.hasMore = false;
+    }
+    try {
+      const { items, hasMore } = await storage.listItems(sectionId, nextPage, PAGE_SIZE);
+      if (reset){
+        section.list.innerHTML = '';
+      }
+      if (!items.length && nextPage === 1){
+        section.list.innerHTML = '<p class="small muted">Материалов пока нет.</p>';
+      } else {
+        items.forEach(item => {
+          itemsCache.set(item.id, item);
+          section.list.appendChild(buildMenuCard(item, { admin: false }));
+        });
+      }
+      section.state.currentPage = nextPage;
+      section.state.hasMore = hasMore;
+      if (hasMore){
+        section.moreBtn.classList.remove('hidden');
+      } else {
+        section.moreBtn.classList.add('hidden');
+      }
+    } catch (err){
+      console.warn('Ошибка загрузки раздела', sectionId, err);
+      if (reset){
+        section.list.innerHTML = '<p class="small" style="color:#fbd5c5">Не удалось загрузить материалы.</p>';
+      }
+      section.moreBtn.classList.add('hidden');
+    } finally {
+      section.state.loading = false;
+      section.moreBtn.removeAttribute('disabled');
+    }
+  }
+
+  function refreshSection(sectionId){
+    loadAdminSection(true);
+    loadPublicSection(sectionId, true);
+  }
+
+  function buildMenuCard(item, { admin }){
+    const card = document.createElement('div');
+    card.className = 'menu-card';
+    card.dataset.itemId = item.id;
+    card.dataset.sectionId = item.sectionId;
+
+    const isImage = (item.mime || '').startsWith('image/') || ['png','jpg','jpeg'].includes((item.type || '').toLowerCase());
+    const isPdf = (item.mime === 'application/pdf') || ((item.type || '').toLowerCase() === 'pdf');
+
+    if (isImage){
+      const img = document.createElement('img');
+      img.className = 'thumb';
+      img.alt = item.title || item.filename || 'Изображение';
+      card.appendChild(img);
+      storage.getDownloadUrl(item).then(res => {
+        if (res?.url){
+          img.src = res.url;
+        }
+      }).catch(err => console.warn('Не удалось загрузить миниатюру', err));
+    } else {
+      const stub = document.createElement('div');
+      stub.className = 'thumb';
+      stub.style.display = 'flex';
+      stub.style.alignItems = 'center';
+      stub.style.justifyContent = 'center';
+      stub.style.fontWeight = '700';
+      stub.textContent = (item.type || 'FILE').toUpperCase();
+      card.appendChild(stub);
+    }
+
+    const title = document.createElement('h4');
+    title.textContent = item.title || item.filename || 'Без названия';
+    card.appendChild(title);
+
+    const desc = document.createElement('p');
+    desc.textContent = item.description || '—';
+    card.appendChild(desc);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const downloadBtn = document.createElement('button');
+    downloadBtn.type = 'button';
+    downloadBtn.className = 'btn secondary small';
+    downloadBtn.dataset.action = 'download';
+    downloadBtn.textContent = 'Скачать';
+    actions.appendChild(downloadBtn);
+
+    if (isPdf){
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn secondary small';
+      openBtn.dataset.action = 'open';
+      openBtn.textContent = 'Открыть';
+      actions.appendChild(openBtn);
+    }
+
+    if (admin){
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'btn ghost small';
+      deleteBtn.dataset.action = 'delete';
+      deleteBtn.textContent = 'Удалить';
+      actions.appendChild(deleteBtn);
+    }
+
+    card.appendChild(actions);
+    return card;
+  }
+
+  function getExtension(name){
+    if (!name) return '';
+    const idx = name.lastIndexOf('.');
+    if (idx === -1) return '';
+    return name.slice(idx + 1).toLowerCase();
+  }
+
+  function resolveExtension(file){
+    if (!file) return '';
+    const ext = getExtension(file.name || '');
+    if (ALLOWED_EXT.has(ext)) return ext;
+    if (file.type && MIME_EXT_MAP[file.type]) return MIME_EXT_MAP[file.type];
+    return ext;
+  }
+
+  function downloadFile(item){
+    return storage.getDownloadUrl(item).then(res => {
+      if (!res?.url){
+        throw new Error('Нет ссылки на файл');
+      }
+      const link = document.createElement('a');
+      link.href = res.url;
+      link.download = item.filename || item.title || 'file';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (res.revoke){
+        setTimeout(() => res.revoke(), 2000);
+      }
+    });
+  }
+
+  function openPdf(item){
+    storage.getDownloadUrl(item).then(res => {
+      pdfCleanup?.();
+      pdfCleanup = () => {
+        pdfFrame.src = '';
+        pdfHint.textContent = '';
+        if (res?.revoke) res.revoke();
+      };
+      const url = res?.url || '';
+      pdfTitle.textContent = item.title || item.filename || 'PDF';
+      if (!url){
+        pdfHint.textContent = 'Не удалось открыть документ.';
+        pdfFrame.src = '';
+      } else if (/^blob:|^data:/i.test(url)){
+        pdfHint.textContent = 'Ваш файл локальный — используйте «Скачать» и откройте во внешнем редакторе.';
+        pdfFrame.src = '';
+      } else {
+        pdfHint.textContent = '';
+        pdfFrame.src = `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`;
+      }
+      showModal(pdfModal);
+    }).catch(err => {
+      console.warn('PDF open error', err);
+      alert('Не удалось открыть PDF. Попробуйте скачать файл.');
+    });
+  }
+
+  function handleCardAction(event, { sectionId, admin }){
+    const btn = event.target.closest('button[data-action]');
+    if (!btn) return;
+    const card = btn.closest('.menu-card');
+    if (!card) return;
+    const itemId = card.dataset.itemId;
+    const item = itemsCache.get(itemId);
+    if (!item){
+      console.warn('Item not found in cache', itemId);
+      return;
+    }
+    const action = btn.dataset.action;
+    if (action === 'download'){
+      btn.disabled = true;
+      downloadFile(item).catch(err => {
+        console.warn('Download failed', err);
+        alert('Не удалось скачать файл.');
+      }).finally(() => { btn.disabled = false; });
+    } else if (action === 'open'){
+      openPdf(item);
+    } else if (action === 'delete' && admin){
+      if (!confirm('Удалить материал «' + (item.title || item.filename || '') + '»?')) return;
+      storage.deleteItem(item).then(() => {
+        itemsCache.delete(itemId);
+        refreshSection(sectionId);
+      }).catch(err => {
+        console.warn('Delete failed', err);
+        alert('Не удалось удалить материал.');
+      });
+    }
+  }
+
+  if (adminWrap){
+    enableDismiss(adminModal, ['[data-close]'], { onHide: resetAdminForm });
+  }
+  if (pdfModal){
+    enableDismiss(pdfModal, ['[data-close]'], { onHide: () => { pdfCleanup?.(); pdfCleanup = null; } });
+  }
+
+  loadAdminSection(true);
+  publicSections.forEach((_, sectionId) => loadPublicSection(sectionId, true));
 })();
 </script>
+
 
 <aside id="menuDrawer" class="menu-drawer" aria-hidden="true">
   <nav aria-label="Основное меню">
@@ -2926,12 +3284,11 @@ document.getElementById('openWA').onclick = () =>
     const ul = document.getElementById('menuList');
     if (!ul) return;
     if (!ul.children.length) {
-      const items = [
-        { hash:'#documents',  label:'Документы' },
-        { hash:'#literature', label:'Литература' },
-        { hash:'#gallery',    label:'Галерея' },
-        { hash:'#contacts',   label:'Контакты' }
-      ];
+      const source = window.NSPCC_FIXED_SECTIONS || (typeof FIXED_SECTIONS !== 'undefined' ? FIXED_SECTIONS : []);
+      const items = source.map(section => ({
+        hash: `#${section.id}`,
+        label: section.title || section.id
+      }));
       ul.innerHTML = items.map(i => `<li><a class="menu-link" href="${i.hash}">${i.label}</a></li>`).join('');
     }
     ul.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', closeMenu));
