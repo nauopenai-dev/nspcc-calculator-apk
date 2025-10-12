@@ -127,6 +127,17 @@ textarea{min-height:90px;resize:vertical}
 .lit-more { padding:.6rem 1rem; border-radius:10px; border:1px solid #cfe2e7; background:#f3f9fb; cursor:pointer; }
 .lit-empty { color:#7a868e; padding:16px; }
 
+.doc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; }
+.doc-card { border:1px solid #e7ecef; border-radius:10px; padding:14px; background:#fff; display:flex; flex-direction:column; gap:10px; color:#142126; box-shadow:0 2px 6px rgba(15,33,26,.06); }
+.doc-title { font-weight:600; line-height:1.25; font-size:1.05rem; }
+.doc-desc { color:#5c6870; font-size:.95rem; line-height:1.4; }
+.doc-meta { font-size:.85rem; color:#87939c; }
+.doc-actions { margin-top:auto; display:flex; gap:8px; flex-wrap:wrap; }
+.doc-btn { padding:.55rem .95rem; border-radius:10px; border:1px solid #cfe2e7; background:#f4faf6; cursor:pointer; color:#0b3a22; font-weight:600; }
+.doc-btn:hover { background:#eaf5ef; }
+.doc-more-wrap { display:flex; justify-content:center; margin:16px 0 8px; }
+.doc-more { padding:.6rem 1rem; border-radius:10px; border:1px solid #cfe2e7; background:#f3f9fb; cursor:pointer; }
+
 /* Сетка превью */
 .ph-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
 .ph-card { border:1px solid #e7ecef; border-radius:10px; background:#fff; overflow:hidden; display:flex; flex-direction:column; }
@@ -519,19 +530,27 @@ textarea{min-height:90px;resize:vertical}
 
 </div>
 
-  <section id="view-photos" hidden>
-    <h2>Фото</h2>
-    <div id="phList" class="ph-grid"></div>
-    <div class="ph-more-wrap">
-      <button id="phMore" class="ph-more" type="button">Загрузить ещё</button>
-    </div>
-  </section>
-
   <section id="view-literature" hidden>
     <h2>Литература</h2>
     <div id="litList" class="lit-grid"></div>
     <div class="lit-more-wrap">
       <button id="litMore" class="lit-more" type="button">Загрузить ещё</button>
+    </div>
+  </section>
+
+  <section id="view-documents" hidden>
+    <h2>Документы</h2>
+    <div id="docList" class="doc-grid"></div>
+    <div class="doc-more-wrap">
+      <button id="docMore" class="doc-more" type="button">Загрузить ещё</button>
+    </div>
+  </section>
+
+  <section id="view-photos" hidden>
+    <h2>Фото</h2>
+    <div id="phList" class="ph-grid"></div>
+    <div class="ph-more-wrap">
+      <button id="phMore" class="ph-more" type="button">Загрузить ещё</button>
     </div>
   </section>
 </div>
@@ -1454,6 +1473,135 @@ document.getElementById('openWA').onclick = () =>
 </script>
 <script>
 (() => {
+  const SAMPLE_DOCX_BASE64_1 = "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";
+  const SAMPLE_DOCX_BASE64_2 = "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";
+  const SAMPLE_DOCX_BASE64_3 = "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";
+
+  const DOC_DATA = [
+    { id:'d1', title:'Договор поставки', summary:'Базовый шаблон договора поставки.', b64:SAMPLE_DOCX_BASE64_1, display:'Договор_поставки.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+    { id:'d2', title:'Дополнительное соглашение', summary:'Шаблон допсоглашения к договору.', b64:SAMPLE_DOCX_BASE64_2, display:'Доп_соглашение.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+    { id:'d3', title:'Коммерческое предложение', summary:'Пример КП для общения с заказчиками.', b64:SAMPLE_DOCX_BASE64_3, display:'Коммерческое_предложение.docx', mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
+  ];
+
+  const PAGE = 6;
+  const state = { page: 1 };
+
+  const view = document.getElementById('view-documents');
+  const list = document.getElementById('docList');
+  const more = document.getElementById('docMore');
+
+  if (!view || !list || !more) return;
+
+  const MIME_FALLBACK = 'application/msword';
+
+  function truncate(str, max) {
+    if (!str) return '';
+    const s = String(str);
+    return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s;
+  }
+
+  function getNativeDocs() {
+    const nativeObj = window.Native;
+    if (!nativeObj) return null;
+    const direct = nativeObj.docs;
+    if (direct && typeof direct.saveBase64 === 'function') return direct;
+    if (typeof direct === 'function') {
+      try {
+        const candidate = direct.call(nativeObj);
+        if (candidate && typeof candidate.saveBase64 === 'function') return candidate;
+      } catch (err) {
+        console.warn('Native docs() bridge failed', err);
+      }
+    }
+    if (typeof nativeObj.saveBase64 === 'function') return nativeObj;
+    return null;
+  }
+
+  function saveDoc(item) {
+    if (!item?.b64) return;
+    const display = item.display || 'document.docx';
+    const mime = item.mime || MIME_FALLBACK;
+    const bridge = getNativeDocs();
+    if (bridge && typeof bridge.saveBase64 === 'function') {
+      try {
+        bridge.saveBase64(item.b64, display, mime);
+        return;
+      } catch (err) {
+        console.error('Native saveBase64 failed', err);
+      }
+    }
+    try {
+      const bin = atob(item.b64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const blob = new Blob([buf], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = display;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1200);
+    } catch (err) {
+      console.warn('Browser download fallback failed', err);
+      location.href = `app://save/docb64?display=${encodeURIComponent(display)}&mime=${encodeURIComponent(mime)}`;
+    }
+  }
+
+  function renderPage() {
+    const end = state.page * PAGE;
+    const current = DOC_DATA.slice(0, end);
+    if (current.length === 0) {
+      list.innerHTML = '<div class="doc-card"><div class="doc-desc">Пока что шаблоны не загружены.</div></div>';
+      more.style.display = 'none';
+      return;
+    }
+    list.innerHTML = current.map(item => `
+      <article class="doc-card">
+        <div>
+          <div class="doc-title">${truncate(item.title, 64)}</div>
+          <div class="doc-desc">${truncate(item.summary, 140)}</div>
+          <div class="doc-meta">${item.display}</div>
+        </div>
+        <div class="doc-actions">
+          <button class="doc-btn" type="button" data-id="${item.id}">Скачать (Word)</button>
+        </div>
+      </article>
+    `).join('');
+    list.querySelectorAll('.doc-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const item = DOC_DATA.find(x => x.id === id);
+        if (item) saveDoc(item);
+      });
+    });
+    more.style.display = DOC_DATA.length > end ? '' : 'none';
+  }
+
+  more.addEventListener('click', () => {
+    state.page++;
+    renderPage();
+  });
+
+  function showByHash() {
+    const hash = location.hash.replace('#', '');
+    const isDocs = hash === 'documents';
+    view.hidden = !isDocs;
+    if (isDocs) {
+      state.page = 1;
+      renderPage();
+    }
+  }
+
+  window.addEventListener('hashchange', showByHash);
+  showByHash();
+})();
+</script>
+<script>
+(() => {
   const LIT_DATA = [
     { id:'s1', title:'Руководство по печати и материалам', summary:'Короткое введение в материалы и варианты покрытий.', file:'pdfs/sample1.pdf' },
     { id:'s2', title:'Настройка макета и вылетов', summary:'Базовые правила подготовки макета и контрольных отпечатков.', file:'pdfs/sample2.pdf' },
@@ -1516,8 +1664,9 @@ document.getElementById('openWA').onclick = () =>
   function showByHash() {
     const hash = location.hash.replace('#', '');
     const isLit = hash === 'literature';
+    const isDocs = hash === 'documents';
     const isPhotos = hash === 'photos';
-    if (elCalc) elCalc.hidden = isLit || isPhotos;
+    if (elCalc) elCalc.hidden = isLit || isDocs || isPhotos;
     elView.hidden = !isLit;
     if (isLit) {
       state.litPage = 1;
