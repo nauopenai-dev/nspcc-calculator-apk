@@ -36,6 +36,7 @@ dependencies {
   implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
 }
 
+// Подключаем плагин Firebase только при наличии конфига (CI может идти без него)
 if (file("$projectDir/google-services.json").exists()) {
   apply plugin: "com.google.gms.google-services"
 }
