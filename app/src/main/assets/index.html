@@ -88,6 +88,31 @@ header .logo.brand{flex:0 1 auto;min-width:0}
 
 
 
+.burger {
+  appearance:none; border:1px solid #d7dee3; background:#f7fafb;
+  padding:.45rem .6rem; border-radius:10px; cursor:pointer; line-height:1;
+}
+.burger:hover { background:#eef4f6; }
+
+.menu-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:999; opacity:0;
+  transition:opacity .2s ease; 
+}
+.menu-drawer {
+  position:fixed; top:0; bottom:0; left:0; width:min(84vw,320px);
+  background:#fff; border-right:1px solid #e7ecef; z-index:1000;
+  transform:translateX(-100%); transition:transform .25s ease;
+  display:flex; flex-direction:column; padding:16px;
+  box-shadow: 0 0 20px rgba(0,0,0,.08);
+}
+.menu-drawer.open { transform:translateX(0); }
+.menu-overlay.show { opacity:1; }
+.menu-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.menu-link { display:block; padding:.6rem .75rem; border-radius:8px; text-decoration:none; color:#0a7280; }
+.menu-link:hover { background:#f3f9fb; }
+.menu-close { margin-top:auto; align-self:flex-start; border:1px solid #d7dee3; background:#fff; padding:.45rem .6rem; border-radius:8px; cursor:pointer; }
+html.menu-locked, body.menu-locked { overflow:hidden; }
+
 </style>
 </head>
 <body>
@@ -101,7 +126,8 @@ header .logo.brand{flex:0 1 auto;min-width:0}
     <div style="display:flex;align-items:center;gap:8px">
       <a href="#litCalcWrap" class="logo brand" aria-label="NSPCC — на главную">NSPCC</a>
     </div>
-    <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto">
+      <button id="menuBtn" class="burger" aria-label="Открыть меню" aria-haspopup="true" aria-expanded="false" aria-controls="menuDrawer">☰</button>
       <label class="small">USD→RUB</label>
       <input id="fx" type="text" inputmode="decimal" placeholder="напр. 81,55" style="width:120px">
       <button id="fxRefresh" class="btn secondary" data-link>Обновить</button>
@@ -1080,6 +1106,81 @@ enableDismiss(document.getElementById('approveModal'), ['#closeModal','#closeMod
 
 
 
+
+
+<aside id="menuDrawer" class="menu-drawer" aria-hidden="true">
+  <nav aria-label="Основное меню">
+    <ul class="menu-list">
+      <li><a href="#documents" class="menu-link">Документы</a></li>
+      <li><a href="#literature" class="menu-link">Литература</a></li>
+      <li><a href="#gallery"   class="menu-link">Галерея</a></li>
+      <li><a href="#contacts"  class="menu-link">Контакты</a></li>
+    </ul>
+    <button id="menuClose" class="menu-close" aria-label="Закрыть меню">×</button>
+  </nav>
+</aside>
+<div id="menuOverlay" class="menu-overlay" hidden></div>
+
+<script>
+(() => {
+  const btn = document.getElementById('menuBtn');
+  const drawer = document.getElementById('menuDrawer');
+  const overlay = document.getElementById('menuOverlay');
+  const closeBtn = document.getElementById('menuClose');
+
+  if (!btn || !drawer || !overlay || !closeBtn) return;
+
+  let lastFocus = null;
+
+  function trapFocus(e){
+    if (!drawer.classList.contains('open')) return;
+    if (e.key !== 'Tab') return;
+    const focusables = drawer.querySelectorAll('a,button,[tabindex]:not([tabindex="-1"])');
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first){ last.focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === last){ first.focus(); e.preventDefault(); }
+  }
+
+  function onKey(e){
+    if (e.key === 'Escape') closeMenu();
+  }
+
+  function openMenu(){
+    lastFocus = document.activeElement;
+    drawer.classList.add('open');
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add('show'));
+    drawer.setAttribute('aria-hidden','false');
+    btn.setAttribute('aria-expanded','true');
+    document.documentElement.classList.add('menu-locked');
+    document.body.classList.add('menu-locked');
+    const firstLink = drawer.querySelector('.menu-link') || closeBtn;
+    firstLink && firstLink.focus();
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', trapFocus);
+  }
+
+  function closeMenu(){
+    overlay.classList.remove('show');
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden','true');
+    btn.setAttribute('aria-expanded','false');
+    document.documentElement.classList.remove('menu-locked');
+    document.body.classList.remove('menu-locked');
+    setTimeout(() => { overlay.hidden = true; }, 200);
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keydown', trapFocus);
+    lastFocus && lastFocus.focus();
+  }
+
+  btn.addEventListener('click', openMenu);
+  closeBtn.addEventListener('click', closeMenu);
+  overlay.addEventListener('click', closeMenu);
+  drawer.querySelectorAll('.menu-link').forEach(a => a.addEventListener('click', closeMenu));
+})();
+</script>
 
 
 </body>
