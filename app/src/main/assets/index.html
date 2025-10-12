@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Nautilus Siberia Playing Cards Company — калькулятор стоимости тиража</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/logo-nspcc.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A2512'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-size='30' fill='%23E6C266'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -15,6 +16,48 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(1200px 1200px at 20% 10%, #123923 0%, #0A2512 45%, #071A10 100%);color:var(--text);font-family:"Inter",system-ui,Segoe UI,Arial,sans-serif;overflow-x:hidden;isolation:isolate}
+#preSplash{
+  position:fixed; inset:0; z-index:99999;
+  background:#000;
+  display:grid; place-items:center; overflow:hidden;
+  opacity:1; pointer-events:auto; transition:opacity .6s ease;
+}
+#preSplash.hide{ opacity:0; pointer-events:none; }
+
+.ps-fog{
+  position:absolute; inset:-12%;
+  background:
+    radial-gradient(800px 600px at 30% 20%, rgba(255,255,255,.06) 0%, transparent 60%),
+    radial-gradient(700px 700px at 70% 60%, rgba(255,255,255,.05) 0%, transparent 65%),
+    radial-gradient(600px 500px at 40% 80%, rgba(255,255,255,.045) 0%, transparent 70%);
+  filter:blur(14px) saturate(110%);
+  mix-blend-mode:screen;
+  animation:fog1 18s ease-in-out infinite alternate;
+  opacity:.55;
+}
+.ps-fog.fog2{ animation:fog2 22s ease-in-out infinite alternate; opacity:.42; }
+.ps-fog.fog3{ animation:fog3 26s ease-in-out infinite alternate; opacity:.33; }
+
+@keyframes fog1 { from{ transform:translate3d(-2%,-1%,0) scale(1.02) } to{ transform:translate3d(2%,1%,0) scale(1.05) } }
+@keyframes fog2 { from{ transform:translate3d(1%,1%,0)   scale(1.03) } to{ transform:translate3d(-1%,-1%,0) scale(1.06) } }
+@keyframes fog3 { from{ transform:translate3d(0,-2%,0)   scale(1.00) } to{ transform:translate3d(0,2%,0)  scale(1.04) } }
+
+.ps-logo{
+  width:min(380px,70vw);
+  height:auto;
+  opacity:0;
+  transform:translateY(6px) scale(1.08);
+  filter:drop-shadow(0 10px 28px rgba(0,0,0,.45));
+  animation:psIn .9s ease-out forwards .25s; /* плавное появление */
+}
+@keyframes psIn { to{ opacity:1; transform:translateY(0) scale(1.0) } }
+
+@media (max-width:360px){ .ps-logo{ width:min(280px,78vw) } }
+@media (prefers-reduced-motion: reduce){
+  .ps-fog{ animation:none }
+  .ps-logo{ animation-duration:.35s }
+}
+
 #suitsCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.9}
 .container{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:16px 16px 96px;min-height:100dvh}
 .card{background:var(--panel);border:1px solid rgba(255,255,255,.09);border-radius:var(--radius);padding:16px;margin-bottom:12px;backdrop-filter:saturate(120%) blur(6px);-webkit-backdrop-filter:saturate(120%) blur(6px)}
@@ -244,6 +287,13 @@ html, body, .container{ overflow-x: hidden; }
 </style>
 </head>
 <body>
+
+<div id="preSplash" aria-hidden="true">
+  <div class="ps-fog fog1"></div>
+  <div class="ps-fog fog2"></div>
+  <div class="ps-fog fog3"></div>
+  <img class="ps-logo" src="img/logo-nspcc.png" alt="NSPCC">
+</div>
 
 <canvas id="suitsCanvas" aria-hidden="true"></canvas>
 
@@ -2940,6 +2990,39 @@ document.getElementById('openWA').onclick = () =>
 })();
 </script>
 
+
+<script>
+(function(){
+  const node = document.getElementById('preSplash');
+  if(!node) return;
+
+  // тайминги
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MIN_VISIBLE = reduce ? 500 : 1600;   // минимум держим на экране
+  const MAX_VISIBLE = reduce ? 1800 : 2600;  // страховка, если событие не пришло
+  const start = performance.now();
+
+  function hideSplash(){
+    const elapsed = performance.now() - start;
+    const wait = Math.max(0, MIN_VISIBLE - elapsed);
+    setTimeout(()=>{
+      node.classList.add('hide');
+      // удалить из DOM после fade-out
+      setTimeout(()=> node.remove(), 650);
+    }, wait);
+  }
+
+  // Скрываем, когда DOM готов (или чуть позже)
+  if (document.readyState === 'complete' || document.readyState === 'interactive'){
+    hideSplash();
+  } else {
+    document.addEventListener('DOMContentLoaded', hideSplash, { once:true });
+  }
+
+  // Fallback — скрыть в любом случае, если что-то зависло
+  setTimeout(hideSplash, MAX_VISIBLE);
+})();
+</script>
 
 </body>
 </html>
