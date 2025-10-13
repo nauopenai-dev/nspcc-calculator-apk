@@ -11,6 +11,12 @@ This project wraps your HTML calculator into an Android WebView app.
 ## Replace HTML
 Put your file at `app/src/main/assets/index.html` (already added).
 
+## Логотип и иконки
+
+- Рабочий PNG-логотип можно загрузить через GitHub в `app/src/main/assets/img/logo-nspcc.png` (кнопка **Upload files** в веб-интерфейсе репозитория).
+- После загрузки PNG автоматически появится на заставке и в шапке вместо встроенного SVG-фолбэка.
+- Чтобы заменить иконку лаунчера на растровый вариант, добавьте `ic_launcher_foreground.png` в соответствующие каталоги `app/src/main/res/mipmap-*/`. По умолчанию используется векторный ромб на фоне `#0A2512`.
+
 ## Примечания по контенту
 
 - **Документы.** Встроенные шаблоны DOCX хранятся прямо в `index.html` как Base64-строки и сохраняются через `Native.docs.saveBase64`. В боевой среде их заменит загрузка из Firebase Storage.

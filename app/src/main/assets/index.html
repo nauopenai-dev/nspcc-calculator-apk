@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Nautilus Siberia Playing Cards Company — калькулятор стоимости тиража</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/logo-nspcc.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A2512'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-size='30' fill='%23E6C266'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <style>
 :root{
@@ -74,20 +75,48 @@ pre,code,textarea{word-break:break-word}
 .right{margin-left:auto}
 .hidden{display:none !important}
 
-/* Бренд в шапке: адаптивная надпись NSPCC */
+/* Бренд в шапке: изображение с SVG-фолбэком */
 .logo.brand{
-  display:inline-block;
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  font-weight:800;
-  letter-spacing:.02em;
-  line-height:1;
-  white-space:nowrap;
-  font-size:clamp(20px,5vw,44px);
-  color:var(--brand-color, #0a7280);
+  display:inline-flex;
+  align-items:center;
+  min-width:0;
   text-decoration:none;
 }
 .logo.brand:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.logo.brand .brand-img{
+  display:block;
+  height:clamp(28px,7vw,44px);
+  width:auto;
+}
 header .logo.brand{flex:0 1 auto;min-width:0}
+
+.splash-overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:32px;
+  background:radial-gradient(1200px 1200px at 20% 10%, #123923 0%, #0A2512 45%, #071A10 100%);
+  z-index:12;
+  transition:opacity .35s ease, visibility .35s ease;
+}
+.splash-overlay.is-hidden{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.splash-inner{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+.splash-logo{
+  display:block;
+  width:min(360px,65vw);
+  height:auto;
+}
 
 
 
@@ -256,12 +285,48 @@ html, body, .container{ overflow-x: hidden; }
 
 <canvas id="suitsCanvas" aria-hidden="true"></canvas>
 
+<!-- Splash overlay (существующий контейнер оставляем) -->
+<div id="splashOverlay" class="splash-overlay" aria-hidden="true">
+  <div class="splash-inner">
+    <img id="splashImg" src="img/logo-nspcc.png" alt="NSPCC" class="splash-logo" onerror="
+      (function(el){
+        // если PNG отсутствует — подменяем на встроенный SVG без бинарников
+        var tpl = document.getElementById('splashSVG');
+        if (tpl) el.replaceWith(tpl.content.cloneNode(true));
+      })(this)
+    ">
+  </div>
+</div>
+
+<!-- Шаблон SVG-фолбэка для заставки -->
+<template id="splashSVG">
+  <svg class="splash-logo" viewBox="0 0 600 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NSPCC">
+    <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+          font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+          font-weight="900" font-size="120" fill="#E6C266" letter-spacing="6">NSPCC</text>
+  </svg>
+</template>
+
 
 <div class="container">
   <div id="litCalcWrap">
   <div class="inline" style="display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:6px">
     <div style="display:flex;align-items:center;gap:8px">
-      <a href="#litCalcWrap" class="logo brand" aria-label="NSPCC — на главную">NSPCC</a>
+      <a href="#litCalcWrap" class="logo brand" aria-label="NSPCC — на главную">
+        <img id="brandImg" src="img/logo-nspcc.png" alt="NSPCC" class="brand-img" onerror="
+          (function(el){
+            var tpl = document.getElementById('brandSVG');
+            if (tpl) el.replaceWith(tpl.content.cloneNode(true));
+          })(this)
+        ">
+      </a>
+      <template id="brandSVG">
+        <svg class="brand-img" viewBox="0 0 600 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NSPCC">
+          <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+                font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif"
+                font-weight="900" font-size="96" fill="#E6C266" letter-spacing="6">NSPCC</text>
+        </svg>
+      </template>
     </div>
     <div class="inline" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto">
       <button id="menuBtn" class="burger" aria-label="Открыть меню" aria-haspopup="true" aria-expanded="false" aria-controls="menuDrawer">☰</button>
@@ -831,8 +896,28 @@ html, body, .container{ overflow-x: hidden; }
         <button id="menuAdminMore" class="btn secondary" type="button">Загрузить ещё</button>
       </div>
     </div>
-  </div>
 </div>
+</div>
+
+<script>
+(() => {
+  const overlay = document.getElementById('splashOverlay');
+  if (!overlay) return;
+
+  const hide = () => {
+    overlay.classList.add('is-hidden');
+    const cleanup = () => overlay.remove();
+    overlay.addEventListener('transitionend', cleanup, { once: true });
+    setTimeout(cleanup, 700);
+  };
+
+  if (document.readyState === 'complete') {
+    hide();
+  } else {
+    window.addEventListener('load', hide, { once: true });
+  }
+})();
+</script>
 
 <script>
 /* ==== фоновые масти ==== */
