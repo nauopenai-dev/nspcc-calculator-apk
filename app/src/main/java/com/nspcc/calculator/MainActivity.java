@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -15,6 +16,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -52,8 +54,34 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        webView = new WebView(this);
-        setContentView(webView);
+        setContentView(R.layout.activity_main);
+
+        webView = findViewById(R.id.webview);
+        final Button literatureButton = findViewById(R.id.btnOpenLiterature);
+
+        FirebaseApp.initializeApp(this);
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        FirebaseFirestore firestore = FirebaseFirestore.getInstance();
+
+        auth.signInAnonymously().addOnCompleteListener(task -> {
+            if (!task.isSuccessful() && auth.getCurrentUser() == null) {
+                literatureButton.setVisibility(View.GONE);
+                return;
+            }
+            firestore.collection("config")
+                    .document("public")
+                    .get()
+                    .addOnSuccessListener(snap -> {
+                        String url = snap.getString("literatureUrl");
+                        if (url != null && !url.trim().isEmpty()) {
+                            literatureButton.setVisibility(View.VISIBLE);
+                            literatureButton.setOnClickListener(v ->
+                                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
+                        } else {
+                            literatureButton.setVisibility(View.GONE);
+                        }
+                    });
+        });
 
         filesCacheDir = new File(getCacheDir(), "filesCache");
         if (filesCacheDir != null && !filesCacheDir.exists()) {
@@ -503,3 +531,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 }
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
