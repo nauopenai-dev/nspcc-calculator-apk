@@ -1,0 +1,2 @@
+Temporary build trigger for ChatGPT APK packaging on 2026-08-30.
+No application source changes in this commit.
